@@ -178,13 +178,7 @@ class PostDetailScreen(Screen):
             value = getattr(latest, field)
             if previous is not None:
                 delta = value - getattr(previous, field)
-                if delta >= 0:
-                    sub = Text.assemble(
-                        "Δ ",
-                        format_delta(delta),
-                    )
-                else:
-                    sub = Text.assemble("Δ ", format_delta(delta))
+                sub = Text.assemble("Δ ", format_delta(delta))
             else:
                 sub = Text("no prior snapshot", style="dim")
             card.set_value(format_compact(value), sub)

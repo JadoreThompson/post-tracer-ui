@@ -3,7 +3,7 @@ from __future__ import annotations
 from uuid import UUID
 
 from post_tracer_api_client.models import CampaignResponse, DashboardResponse, PostMetrics
-from post_tracer_api_client.types import UNSET, Unset
+from post_tracer_api_client.types import Unset
 from rich.text import Text
 from textual.app import ComposeResult
 from textual.containers import Horizontal, VerticalScroll
