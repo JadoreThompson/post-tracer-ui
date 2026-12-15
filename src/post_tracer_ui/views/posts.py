@@ -96,6 +96,8 @@ class PostsView(Vertical):
         if campaign_id is not None:
             self._pending_campaign_id = campaign_id
         await self.refresh_data()
+        if self.is_mounted:
+            self.query_one("#posts-table", DataTable).focus()
 
     def _selected_campaign_id(self) -> UUID | None:
         if self._pending_campaign_id is not None:
@@ -173,7 +175,10 @@ class PostsView(Vertical):
         if platform is not None:
             summary += f"  ·  platform: {platform.value.title()}"
         if count == 0:
-            summary = "No posts match the current filters."
+            if campaign_id is not None or platform is not None:
+                summary = "No posts match the current filters."
+            else:
+                summary = "No posts tracked yet. Use New to add a post."
         status.update(summary)
 
     def _update_campaign_filter(self, selected: UUID | None) -> None:
@@ -188,9 +193,10 @@ class PostsView(Vertical):
             desired = "all"
         self._updating_filters = True
         try:
-            select.set_options(options)
-            if select.value != desired:
-                select.value = desired
+            with select.prevent(Select.Changed):
+                select.set_options(options)
+                if select.value != desired:
+                    select.value = desired
         finally:
             self._updating_filters = False
 

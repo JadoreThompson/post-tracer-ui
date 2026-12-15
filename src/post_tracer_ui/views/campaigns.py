@@ -52,6 +52,8 @@ class CampaignsView(Vertical):
 
     async def activate(self) -> None:
         await self.refresh_data()
+        if self.is_mounted:
+            self.query_one("#campaigns-table", DataTable).focus()
 
     def _search_name(self) -> str | None:
         value = self.query_one("#campaign-search", Input).value.strip()

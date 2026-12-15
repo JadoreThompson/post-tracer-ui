@@ -421,3 +421,63 @@ ModalScreen {
 .modal-info {
     border: none;
 }
+
+/* Post detail screen */
+
+PostDetailScreen {
+    background: #0b1220;
+    color: #e2e8f0;
+}
+
+#detail-scroll {
+    height: 1fr;
+    padding: 1 2;
+}
+
+.detail-meta {
+    height: auto;
+    margin-bottom: 1;
+}
+
+.detail-error {
+    height: auto;
+    margin-bottom: 1;
+}
+
+#detail-stats {
+    margin-bottom: 1;
+}
+
+.spark-panel {
+    margin-bottom: 1;
+}
+
+.panel-header {
+    height: auto;
+    margin-bottom: 0;
+}
+
+.spark-summary {
+    width: 1fr;
+    height: auto;
+    text-align: right;
+    text-style: italic;
+}
+
+#detail-sparkline {
+    height: 3;
+    width: 100%;
+    margin-top: 1;
+}
+
+#detail-spark-empty {
+    height: auto;
+    margin-top: 1;
+}
+
+#detail-timeline-table {
+    height: auto;
+    max-height: 40;
+    background: #0f172a;
+    border: round #1e293b;
+}

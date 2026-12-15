@@ -95,6 +95,8 @@ class DashboardView(VerticalScroll):
 
     async def activate(self) -> None:
         await self.refresh_data()
+        if self.is_mounted:
+            self.query_one("#dash-posts-table", DataTable).focus()
 
     def _selected_campaign_id(self) -> UUID | None:
         select = self.query_one("#dash-campaign-filter", Select)
@@ -145,9 +147,10 @@ class DashboardView(VerticalScroll):
         new_value = current if current in valid_values else "all"
         self._updating_filter = True
         try:
-            select.set_options(options)
-            if select.value != new_value:
-                select.value = new_value
+            with select.prevent(Select.Changed):
+                select.set_options(options)
+                if select.value != new_value:
+                    select.value = new_value
         finally:
             self._updating_filter = False
 

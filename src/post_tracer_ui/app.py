@@ -122,23 +122,36 @@ class PostTracerApp(App[None]):
             exclusive=True,
         )
 
+    def _view_navigation_allowed(self) -> bool:
+        return len(self.screen_stack) == 1
+
     def action_show_dashboard(self) -> None:
-        self.show_view("dashboard")
+        if self._view_navigation_allowed():
+            self.show_view("dashboard")
 
     def action_show_campaigns(self) -> None:
-        self.show_view("campaigns")
+        if self._view_navigation_allowed():
+            self.show_view("campaigns")
 
     def action_show_posts(self) -> None:
-        self.show_view("posts")
+        if self._view_navigation_allowed():
+            self.show_view("posts")
 
     def action_refresh_view(self) -> None:
+        if not self._view_navigation_allowed():
+            active_screen = self.screen
+            refresh_data = getattr(active_screen, "refresh_data", None)
+            if refresh_data is not None:
+                self.run_worker(refresh_data(), group="screen-refresh", exclusive=True)
+            return
         view = self.query_one(f"#view-{self._current_view}")
         activate = getattr(view, "activate", None)
         if activate is not None:
             self.run_worker(activate(), group="view-load", exclusive=True)
 
     def action_help(self) -> None:
-        self.push_screen(HelpModal(self.api_url))
+        if self._view_navigation_allowed():
+            self.push_screen(HelpModal(self.api_url))
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         button_id = event.button.id or ""
