@@ -12,10 +12,12 @@ from textual.widgets import Button, ContentSwitcher, Footer, Header, Static
 from .api import PostTracerAPI
 from .config import resolve_api_url
 from .screens.modals import HelpModal
+from .views.campaigns import CampaignsView
 from .views.dashboard import DashboardView
 
 NAV_ITEMS = [
     ("dashboard", "Dashboard", "d"),
+    ("campaigns", "Campaigns", "c"),
 ]
 
 
@@ -29,6 +31,7 @@ class PostTracerApp(App[None]):
     BINDINGS = [
         Binding("q", "quit", "Quit"),
         Binding("d", "show_dashboard", "Dashboard"),
+        Binding("c", "show_campaigns", "Campaigns"),
         Binding("r", "refresh_view", "Refresh"),
         Binding("question_mark", "help", "Help"),
     ]
@@ -58,6 +61,7 @@ class PostTracerApp(App[None]):
                 yield Static("", id="connection-status")
             with ContentSwitcher(initial="view-dashboard", id="main-switcher"):
                 yield DashboardView(id="view-dashboard")
+                yield CampaignsView(id="view-campaigns")
         yield Footer()
 
     def on_mount(self) -> None:
@@ -112,6 +116,9 @@ class PostTracerApp(App[None]):
 
     def action_show_dashboard(self) -> None:
         self.show_view("dashboard")
+
+    def action_show_campaigns(self) -> None:
+        self.show_view("campaigns")
 
     def action_refresh_view(self) -> None:
         view = self.query_one(f"#view-{self._current_view}")
