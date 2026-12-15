@@ -94,7 +94,8 @@ class PostTracerAPI:
         await self._client.__aenter__()
 
     async def close(self) -> None:
-        await self._client.__aexit__(None, None, None)
+        if self._client._async_client is not None:
+            await self._client.__aexit__(None, None, None)
 
     async def _request(self, endpoint: Any, **kwargs: Any) -> Any:
         try:
