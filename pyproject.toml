@@ -1,0 +1,14 @@
+[project]
+name = "post-tracer-frontend"
+version = "0.1.0"
+description = "Terminal UI for Post Tracer"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "openapi-python-client>=0.30.0",
+    "post-tracer-api-client",
+    "textual>=8.2.8",
+]
+
+[tool.uv.sources]
+post-tracer-api-client = { path = "post-tracer-api-client", editable = true }
