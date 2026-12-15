@@ -14,6 +14,14 @@ PLATFORM_COLORS = {
     Platform.FACEBOOK: "#60a5fa",
     Platform.THREADS: "#a78bfa",
 }
+PLATFORM_LABELS = {
+    Platform.TIKTOK: "TikTok",
+    Platform.INSTAGRAM: "Instagram",
+    Platform.YOUTUBE: "YouTube",
+    Platform.X: "X",
+    Platform.FACEBOOK: "Facebook",
+    Platform.THREADS: "Threads",
+}
 
 METRIC_FIELDS = ("views", "likes", "comments", "shares", "saves")
 METRIC_LABELS = {
@@ -104,7 +112,7 @@ def platform_text(platform: Platform | str) -> Text:
     except ValueError:
         return Text(str(platform).title())
     return Text(
-        normalized.value.title(),
+        PLATFORM_LABELS.get(normalized, normalized.value.title()),
         style=f"bold {PLATFORM_COLORS.get(normalized, '#cbd5e1')}",
     )
 

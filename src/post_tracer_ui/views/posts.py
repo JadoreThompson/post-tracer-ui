@@ -16,6 +16,7 @@ from textual.widgets import Button, DataTable, Select, Static
 
 from ..api import ApiError
 from ..formatting import (
+    PLATFORM_LABELS,
     format_compact,
     format_relative,
     platform_text,
@@ -29,7 +30,8 @@ from ..screens.modals import (
 )
 
 PLATFORM_OPTIONS = [("All platforms", "all")] + [
-    (platform.value.title(), platform.value) for platform in Platform
+    (PLATFORM_LABELS.get(platform, platform.value.title()), platform.value)
+    for platform in Platform
 ]
 
 
@@ -173,7 +175,9 @@ class PostsView(Vertical):
                 else f"  ·  campaign: {short_id(campaign_id)}"
             )
         if platform is not None:
-            summary += f"  ·  platform: {platform.value.title()}"
+            summary += (
+                f"  ·  platform: {PLATFORM_LABELS.get(platform, platform.value.title())}"
+            )
         if count == 0:
             if campaign_id is not None or platform is not None:
                 summary = "No posts match the current filters."
