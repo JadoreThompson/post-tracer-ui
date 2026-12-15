@@ -389,3 +389,35 @@ ModalScreen {
 .modal-confirm {
     width: 56;
 }
+
+/* Posts view */
+
+#posts-campaign-filter {
+    width: 24;
+}
+
+#posts-platform-filter {
+    width: 17;
+}
+
+.modal-inspect,
+.modal-post-form {
+    width: 70;
+}
+
+.inspect-result {
+    height: auto;
+    margin-top: 1;
+    background: #0b1220;
+    border: round #1e293b;
+    padding: 1 2;
+    min-height: 4;
+}
+
+.inspect-result:empty {
+    display: none;
+}
+
+.modal-info {
+    border: none;
+}

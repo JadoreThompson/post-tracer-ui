@@ -14,10 +14,12 @@ from .config import resolve_api_url
 from .screens.modals import HelpModal
 from .views.campaigns import CampaignsView
 from .views.dashboard import DashboardView
+from .views.posts import PostsView
 
 NAV_ITEMS = [
     ("dashboard", "Dashboard", "d"),
     ("campaigns", "Campaigns", "c"),
+    ("posts", "Posts", "p"),
 ]
 
 
@@ -32,6 +34,7 @@ class PostTracerApp(App[None]):
         Binding("q", "quit", "Quit"),
         Binding("d", "show_dashboard", "Dashboard"),
         Binding("c", "show_campaigns", "Campaigns"),
+        Binding("p", "show_posts", "Posts"),
         Binding("r", "refresh_view", "Refresh"),
         Binding("question_mark", "help", "Help"),
     ]
@@ -62,6 +65,7 @@ class PostTracerApp(App[None]):
             with ContentSwitcher(initial="view-dashboard", id="main-switcher"):
                 yield DashboardView(id="view-dashboard")
                 yield CampaignsView(id="view-campaigns")
+                yield PostsView(id="view-posts")
         yield Footer()
 
     def on_mount(self) -> None:
@@ -106,19 +110,26 @@ class PostTracerApp(App[None]):
                 )
             )
 
-    def show_view(self, view_name: str) -> None:
+    def show_view(self, view_name: str, **activate_kwargs: Any) -> None:
         self._current_view = view_name
         switcher = self.query_one("#main-switcher", ContentSwitcher)
         switcher.current = f"view-{view_name}"
         self._update_nav()
         view = self.query_one(f"#view-{view_name}")
-        self.run_worker(view.activate(), group="view-load", exclusive=True)
+        self.run_worker(
+            view.activate(**activate_kwargs),
+            group="view-load",
+            exclusive=True,
+        )
 
     def action_show_dashboard(self) -> None:
         self.show_view("dashboard")
 
     def action_show_campaigns(self) -> None:
         self.show_view("campaigns")
+
+    def action_show_posts(self) -> None:
+        self.show_view("posts")
 
     def action_refresh_view(self) -> None:
         view = self.query_one(f"#view-{self._current_view}")

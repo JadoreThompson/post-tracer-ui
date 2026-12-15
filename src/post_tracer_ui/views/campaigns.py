@@ -38,10 +38,11 @@ class CampaignsView(Vertical):
         yield DataTable(id="campaigns-table", cursor_type="row", zebra_stripes=True)
 
         with Horizontal(classes="action-bar"):
+            yield Button("View Posts", id="campaign-posts", classes="btn")
             yield Button("Edit", id="campaign-edit", classes="btn")
             yield Button("Delete", id="campaign-delete", classes="btn btn-danger")
             yield Static(
-                "Select a campaign and use Edit or Delete.",
+                "Select a campaign and press Enter to view its posts.",
                 classes="action-hint muted",
             )
 
@@ -176,6 +177,9 @@ class CampaignsView(Vertical):
         )
         await self.refresh_data()
 
+    def _open_posts(self, campaign: CampaignResponse) -> None:
+        self.app.show_view("posts", campaign_id=campaign.id)  # type: ignore[attr-defined]
+
     async def on_button_pressed(self, event: Button.Pressed) -> None:
         button_id = event.button.id
         if button_id == "campaign-new":
@@ -190,6 +194,19 @@ class CampaignsView(Vertical):
             campaign = self._require_selection()
             if campaign is not None:
                 self._confirm_delete(campaign)
+        elif button_id == "campaign-posts":
+            campaign = self._require_selection()
+            if campaign is not None:
+                self._open_posts(campaign)
+
+    async def on_data_table_row_selected(
+        self, event: DataTable.RowSelected
+    ) -> None:
+        if event.data_table.id != "campaigns-table":
+            return
+        campaign = self._selected_campaign()
+        if campaign is not None:
+            self._open_posts(campaign)
 
     def on_input_changed(self, event: Input.Changed) -> None:
         if event.input.id != "campaign-search":
