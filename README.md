@@ -2,15 +2,31 @@
 
 Terminal UI for [Post Tracer](../post-tracer), built with [Textual](https://textual.textualize.io/).
 
-> **Design stage:** the UI runs on a deterministic in-memory `MockDataSource`
-> (`src/post_tracer_ui/data.py`). API integration plugs in later behind the same
-> `DataSource` protocol.
+The UI talks to a running Post Tracer API through the generated client in
+`post-tracer-api-client/`.
 
 ```bash
 uv sync
-uv run post-tracer-ui        # or: uv run python -m post_tracer_ui
+uv run post-tracer-ui                          # uses the base URL from Settings
+uv run post-tracer-ui --base-url http://host:8000   # this run only, not saved
+uv run post-tracer-ui --mock                   # built-in sample data, no API needed
 uv run pytest
 ```
+
+Start the API from the `post-tracer` repository
+(`uv run uvicorn api.app:app --app-dir src --port 8000`).
+
+### API base URL
+
+Set it in **Settings → API → Base URL** (`3`). The field shows the saved value,
+or a greyed-out `http://localhost:8000` placeholder when it's empty; empty means
+use that default. Press `enter` to save and reconnect. The header shows the
+current host with a connected, offline or not-checked indicator.
+
+Data loads in the background, so the UI never blocks on the network. If the API
+can't be reached, each view shows why: press `ctrl+r` to retry, or fix the URL in
+Settings. Server errors (for example an unsupported post URL) appear inline in
+the form, so your input is kept.
 
 ## Navigation
 
@@ -26,6 +42,7 @@ category matches.
 | `ctrl+q`       | Quit (works everywhere, including dialogs)  |
 | `pgup` / `pgdn`| Scroll the current view / page lists        |
 | `1` `2` `3`    | Campaigns, Posts, Settings                  |
+| `ctrl+r`       | Reload the current view from the API        |
 | `esc`          | Back / close dialog                         |
 | `?`            | Keybindings                                 |
 
@@ -36,7 +53,7 @@ line graph (textual-plot) marks the 24h and 48h windows; tab into it to zoom
 ## Layout
 
 ```
-◆ post tracer  Campaigns › Summer Launch                       MOCK DATA
+◆ post tracer  Campaigns › Summer Launch                  ● localhost:8000
  <view: campaigns · campaign · posts · post · settings · palette>
 enter open  a add  esc back                       ctrl+p commands  ctrl+q quit
 ```
