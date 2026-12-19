@@ -236,3 +236,38 @@ async def test_app_lands_on_campaigns_without_dashboard():
         from post_tracer_ui.views.settings import SettingsView
 
         await settle(pilot, app, SettingsView)
+
+
+async def test_chart_uses_chart_tokens_and_legend_toggles():
+    from post_tracer_ui.widgets.charts import ViewsChart
+
+    app = PostTracerApp()
+    async with app.run_test(size=(120, 40)) as pilot:
+        await settle(pilot, app, CampaignsView)
+        app.set_palette_color("chart-line", "#00ff88")
+        app.set_palette_color("chart-axis", "#ff0044")
+        post = next(p for p in app.data.posts() if len(p.timeline) > 20)
+        app.open_post(post.id)
+        await settle(pilot, app, PostDetailView)
+        for _ in range(10):
+            await pilot.pause(0.02)
+        chart = app.view.query_one(ViewsChart)
+        assert chart._datasets[0].line_style.lower() == "#00ff88"
+        axis = chart.get_component_rich_style("plot--axis")
+        assert axis.color.triplet.hex.lower() == "#ff0044"
+        assert chart.query_one("#legend").display
+        app.action_toggle_chart_legend()
+        for _ in range(10):
+            await pilot.pause(0.02)
+        assert not app.view.query_one(ViewsChart).query_one("#legend").display
+    assert Settings.load().show_chart_legend is False
+
+
+async def test_edit_chart_colours_command_selects_chart_token():
+    app = PostTracerApp()
+    async with app.run_test(size=SIZE) as pilot:
+        await settle(pilot, app, CampaignsView)
+        next(c for c in app.collect_commands() if c.id == "appearance.chart_colours").run()
+        await settle(pilot, app, PaletteEditorView)
+        await pilot.pause(0.1)
+        assert app.view.token == "chart-line"

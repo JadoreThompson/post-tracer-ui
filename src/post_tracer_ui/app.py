@@ -280,6 +280,12 @@ class PostTracerApp(App):
             Command("appearance.scrollbars",
                     ("Hide" if self.settings.show_scrollbars else "Show") + " scrollbars",
                     "Appearance", self.action_toggle_scrollbars),
+            Command("appearance.legend",
+                    ("Hide" if self.settings.show_chart_legend else "Show") + " chart legend",
+                    "Appearance", self.action_toggle_chart_legend),
+            Command("appearance.chart_colours", "Edit chart colours", "Appearance",
+                    lambda: self.action_edit_palette("chart-line"),
+                    search="graph plot axis legend ticks line colors"),
             Command("appearance.caps", "Cycle pill end caps", "Appearance",
                     lambda: self.cycle_setting("pill_caps"), description=self.settings.pill_caps),
             Command("appearance.variant", "Cycle badge style", "Appearance",
@@ -329,14 +335,22 @@ class PostTracerApp(App):
 
         self.push_screen(SelectDialog("Palette", options, placeholder="Search palettes", on_move=preview), done)
 
-    def action_edit_palette(self) -> None:
-        if not isinstance(self.view, PaletteEditorView):
-            self.navigate(PaletteEditorView)
+    def action_edit_palette(self, token: str | None = None) -> None:
+        if isinstance(self.view, PaletteEditorView):
+            if token:
+                self.view.select_token(token)
+            return
+        self.navigate(lambda: PaletteEditorView(token or "primary"))
 
     def action_toggle_scrollbars(self) -> None:
         self.settings.show_scrollbars = not self.settings.show_scrollbars
         self.settings.save()
         self.set_class(not self.settings.show_scrollbars, "-hide-scrollbars")
+        self.call_after_refresh(self._repaint_view)
+
+    def action_toggle_chart_legend(self) -> None:
+        self.settings.show_chart_legend = not self.settings.show_chart_legend
+        self.settings.save()
         self.call_after_refresh(self._repaint_view)
 
     def cycle_setting(self, name: str) -> None:

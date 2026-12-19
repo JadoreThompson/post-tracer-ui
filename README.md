@@ -73,6 +73,13 @@ colours). Ways to customise it:
 2. **Edit palette colours**: pick a token, type a hex or colour name, and the
    whole UI updates immediately. Overrides are saved per palette; `r` resets
    one token, `R` resets them all.
+Chart colours are tokens too (`chart-background`, `chart-line`, `chart-marker`,
+`chart-axis`, `chart-axis-focus`, `chart-ticks`, `chart-labels`, `legend-text`,
+`legend-border`, `legend-background`). Each one follows an interface colour (for
+example `chart-line` follows `primary`) until you set it. Jump straight to them
+with *Edit chart colours* in the palette. The legend can be turned off in
+Settings.
+
 3. **Palette files**: drop `{"name", "dark", "colors": {token: "#hex"}}`
    JSON into `<config>/palettes/`. `x` in the editor exports the current
    palette there as a starting point.

@@ -24,6 +24,7 @@ class Settings:
     show_scrollbars: bool = False
     pill_caps: str = "none"
     badge_variant: str = "soft"
+    show_chart_legend: bool = True
     # Per-palette colour overrides: {palette_name: {token: "#rrggbb"}}
     overrides: dict[str, dict[str, str]] = field(default_factory=dict)
 

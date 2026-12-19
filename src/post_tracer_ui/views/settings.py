@@ -40,6 +40,7 @@ class SettingsView(View):
         ("show_scrollbars", "Show scrollbars", "Scrolling always works with pgup/pgdn"),
         ("pill_caps", "Pill end caps", "none works everywhere, round needs a Nerd Font"),
         ("badge_variant", "Badge style", "soft tinted or solid filled badges and pills"),
+        ("show_chart_legend", "Chart legend", "Legend on post charts; colours live in the palette"),
     ]
 
     def compose(self) -> ComposeResult:
@@ -69,8 +70,9 @@ class SettingsView(View):
         if key == "edit_palette":
             n = len(s.overrides.get(s.palette, {}))
             return chips.pill(f"{n} override{'s' * (n != 1)}", "info") if n else chips.pill("none", "muted")
-        if key == "show_scrollbars":
-            return chips.pill("On", "success", icon=ICONS["dot"]) if s.show_scrollbars else chips.pill("Off", "muted", icon=ICONS["ring"])
+        if key in ("show_scrollbars", "show_chart_legend"):
+            on = getattr(s, key)
+            return chips.pill("On", "success", icon=ICONS["dot"]) if on else chips.pill("Off", "muted", icon=ICONS["ring"])
         return chips.pill(getattr(s, key), "info")
 
     def _row(self, key: str, label: str, help_text: str) -> RichTable:
@@ -113,6 +115,8 @@ class SettingsView(View):
             app.action_edit_palette()
         elif key == "show_scrollbars":
             app.action_toggle_scrollbars()
+        elif key == "show_chart_legend":
+            app.action_toggle_chart_legend()
         elif key == "pill_caps":
             app.cycle_setting("pill_caps")
         elif key == "badge_variant":
