@@ -37,13 +37,19 @@ class PostsView(View):
                  status: PostStatus | None = None) -> None:
         super().__init__()
         self.campaign_id, self.platform, self.status = campaign_id, platform, status
+        self.items = []
+        self.campaigns = []
 
-    def compose(self) -> ComposeResult:
-        posts = self.data.posts(self.campaign_id, self.platform, self.status)
+    async def fetch(self) -> None:
+        self.campaigns = await self.data.campaigns()
+        self.items = await self.data.posts(self.campaign_id, self.platform, self.status)
+
+    def compose_view(self) -> ComposeResult:
+        posts = self.items
         yield SectionTitle("Posts", self.chips.count(len(posts), "muted"))
         yield Static(self._filters_text(), id="filters")
         table = Table(id="posts")
-        posts_table(self, table, posts)
+        posts_table(self, table, posts, names={c.id: c.name for c in self.campaigns})
         yield table
         if not posts:
             yield Static("No posts match these filters. Press x to clear them.", classes="empty")
@@ -51,7 +57,7 @@ class PostsView(View):
     def _filters_text(self) -> Text:
         chips = self.chips
         parts: list[Text] = []
-        if self.campaign_id and (c := self.data.campaign(self.campaign_id)):
+        if self.campaign_id and (c := next((c for c in self.campaigns if c.id == self.campaign_id), None)):
             parts.append(chips.pill(f"Campaign: {c.name}", "primary", icon=ICONS["diamond"]))
         if self.platform:
             parts.append(chips.pill(f"Platform: {self.platform.label}", self.platform.value))
@@ -77,15 +83,15 @@ class PostsView(View):
             cmds.append(Command("filter.clear", "Clear filters", "Filter", self.action_clear, "x"))
         return cmds
 
-    async def _set(self, **changes) -> None:
+    def _set(self, **changes) -> None:
         for key, value in changes.items():
             setattr(self, key, value)
-        await self.reload()
+        self.refetch()
 
     def _pick(self, title: str, options, attr: str) -> None:
-        async def done(value) -> None:
+        def done(value) -> None:
             if value is not None:
-                await self._set(**{attr: None if value == "*" else value})
+                self._set(**{attr: None if value == "*" else value})
 
         self.app.push_screen(SelectDialog(title, options), done)
 
@@ -104,12 +110,12 @@ class PostsView(View):
     def action_filter_campaign(self) -> None:
         opts = [SelectOption("Any campaign", "*", current=self.campaign_id is None)] + [
             SelectOption(c.name, c.id, description=c.description or "", current=c.id == self.campaign_id)
-            for c in self.data.campaigns()
+            for c in self.campaigns
         ]
         self._pick("Filter by campaign", opts, "campaign_id")
 
-    async def action_clear(self) -> None:
-        await self._set(campaign_id=None, platform=None, status=None)
+    def action_clear(self) -> None:
+        self._set(campaign_id=None, platform=None, status=None)
 
     def action_add(self) -> None:
         self.app.add_post(self.campaign_id)
@@ -185,22 +191,23 @@ class PostDetailView(View):
     def __init__(self, post_id: str) -> None:
         super().__init__()
         self.post_id = post_id
+        self.post = None
+        self.campaign = None
 
-    @property
-    def post(self):
-        return self.data.post(self.post_id)
+    async def fetch(self) -> None:
+        self.post = await self.data.post(self.post_id)
+        self.campaign = await self.data.campaign(self.post.campaign_id) if self.post else None
 
     def crumbs(self) -> list[str]:
-        p = self.post
-        c = self.data.campaign(p.campaign_id) if p else None
-        return ["Posts", c.name if c else "?", p.platform.label + " post" if p else "?"]
+        p, c = self.post, self.campaign
+        return ["Posts", c.name if c else "…", p.platform.label + " post" if p else "…"]
 
-    def compose(self) -> ComposeResult:
+    def compose_view(self) -> ComposeResult:
         p, chips = self.post, self.chips
         if p is None:
             yield Static("Post no longer exists.", classes="empty")
             return
-        campaign = self.data.campaign(p.campaign_id)
+        campaign = self.campaign
         yield Static(
             chips.join(
                 chips.platform(p.platform),

@@ -13,6 +13,7 @@ GLOBAL_KEYS = [
     ("ctrl+q", "Quit"),
     ("pgup / pgdn", "Scroll the current view"),
     ("1 2 3", "Campaigns, Posts, Settings"),
+    ("ctrl+r", "Reload the current view from the API"),
     ("esc", "Back / close dialog"),
     ("?", "This screen"),
     ("tab / shift+tab", "Move focus"),

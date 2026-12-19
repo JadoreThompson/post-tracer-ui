@@ -31,13 +31,15 @@ def metric_cards(chips, dash: Dashboard) -> list[StatCard]:
     return cards
 
 
-def posts_table(view: View, table: Table, posts, *, show_campaign: bool = True) -> None:
+def posts_table(view: View, table: Table, posts, *, names: dict[str, str] | None = None) -> None:
+    """Fill a posts table. Pass campaign `names` (id -> name) to show a Campaign column."""
+    show_campaign = names is not None
+    names = names or {}
     chips = view.chips
     cols: list = ["Platform", "Post"] + (["Campaign"] if show_campaign else []) + [
         "Status", numeric("Views"), numeric("Likes"), numeric("24h views"), numeric("48h views"), "Uploaded",
     ]
     table.add_columns(*cols)
-    names = {c.id: c.name for c in view.data.campaigns()}
     muted = chips.palette.hex("muted")
     for p in posts:
         latest = p.latest

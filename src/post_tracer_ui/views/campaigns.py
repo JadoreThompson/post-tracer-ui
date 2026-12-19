@@ -42,16 +42,26 @@ class CampaignsView(View):
     def __init__(self, query: str = "") -> None:
         super().__init__()
         self.query_text = query
+        self.all_campaigns = []
+        self.posts_by_campaign: dict[str, list] = {}
 
-    def compose(self) -> ComposeResult:
-        campaigns = self.data.campaigns(self.query_text or None)
+    async def fetch(self) -> None:
+        self.all_campaigns = await self.data.campaigns()
+        grouped: dict[str, list] = {}
+        for post in (await self.data.dashboard()).posts:
+            grouped.setdefault(post.campaign_id, []).append(post)
+        self.posts_by_campaign = grouped
+
+    def compose_view(self) -> ComposeResult:
+        q = self.query_text.lower()
+        campaigns = [c for c in self.all_campaigns if q in c.name.lower()]
         yield SectionTitle("Campaigns", self.chips.count(len(campaigns), "muted"))
         yield Input(self.query_text, placeholder="/  filter by name", id="search")
         table = Table(id="campaigns")
         table.add_columns("Name", numeric("Posts"), "Health", numeric("Views"), numeric("24h views"), "Created")
         muted = self.app.palette.hex("muted")
         for c in campaigns:
-            posts = self.data.posts(campaign_id=c.id)
+            posts = self.posts_by_campaign.get(c.id, [])
             counts = Counter(p.status for p in posts)
             health = self.chips.join(
                 *(self.chips.pill(str(counts[s]), STATUS_TONE[s], icon=ICONS["dot"]) for s in PostStatus if counts[s])
@@ -75,7 +85,10 @@ class CampaignsView(View):
         return [("enter", "open"), ("n", "new"), ("e", "edit"), ("d", "delete"), ("/", "filter")]
 
     def selected_id(self) -> str | None:
-        table = self.query_one("#campaigns", Table)
+        tables = self.query("#campaigns")
+        if not tables or not tables.first().row_count:
+            return None
+        table = tables.first()
         if not table.row_count:
             return None
         return table.coordinate_to_cell_key(table.cursor_coordinate).row_key.value
@@ -105,7 +118,8 @@ class CampaignsView(View):
         self.query_one("#campaigns").focus()
 
     def action_search(self) -> None:
-        self.query_one("#search").focus()
+        if search := self.query("#search"):
+            search.first().focus()
 
     def on_data_table_row_selected(self, event: Table.RowSelected) -> None:
         self.app.open_campaign(event.row_key.value)
@@ -142,21 +156,21 @@ class CampaignDetailView(View):
     def __init__(self, campaign_id: str) -> None:
         super().__init__()
         self.campaign_id = campaign_id
+        self.campaign = None
+        self.dash = None
 
-    @property
-    def campaign(self):
-        return self.data.campaign(self.campaign_id)
+    async def fetch(self) -> None:
+        self.campaign = await self.data.campaign(self.campaign_id)
+        self.dash = await self.data.dashboard(self.campaign_id) if self.campaign else None
 
     def crumbs(self) -> list[str]:
-        c = self.campaign
-        return ["Campaigns", c.name if c else "?"]
+        return ["Campaigns", self.campaign.name if self.campaign else "…"]
 
-    def compose(self) -> ComposeResult:
-        c = self.campaign
+    def compose_view(self) -> ComposeResult:
+        c, dash = self.campaign, self.dash
         if c is None:
             yield Static("Campaign no longer exists.", classes="empty")
             return
-        dash = self.data.dashboard(c.id)
         with Horizontal(id="heading"):
             yield Static(c.name, id="name")
             yield Static(
@@ -171,7 +185,7 @@ class CampaignDetailView(View):
             yield from metric_cards(self.chips, dash)
         yield SectionTitle("Posts", self.chips.count(dash.total_posts, "muted"))
         table = Table(id="posts")
-        posts_table(self, table, self.data.posts(campaign_id=c.id), show_campaign=False)
+        posts_table(self, table, sorted(dash.posts, key=lambda p: p.uploaded_at, reverse=True))
         yield table
         if not dash.total_posts:
             yield Static("No posts yet. Press a to add one.", classes="empty")
