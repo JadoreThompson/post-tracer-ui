@@ -1,0 +1,213 @@
+import pytest
+from textual.widgets import Input, OptionList
+
+from post_tracer_ui.app import PostTracerApp
+from post_tracer_ui.screens.select import SelectDialog
+from post_tracer_ui.settings import Settings
+from post_tracer_ui.views.campaigns import CampaignDetailView, CampaignsView
+from post_tracer_ui.views.dashboard import DashboardView
+from post_tracer_ui.views.palette_editor import PaletteEditorView
+from post_tracer_ui.views.posts import PostDetailView, PostsView
+
+SIZE = (120, 30)
+
+
+async def settle(pilot, app, view_type=None):
+    for _ in range(50):
+        await pilot.pause(0.02)
+        if view_type is None or isinstance(app.view, view_type):
+            return
+    raise AssertionError(f"expected {view_type}, got {type(app.view)}")
+
+
+def palette_rows(dialog: SelectDialog) -> list[str]:
+    olist = dialog.query_one(OptionList)
+    rows = []
+    for i in range(olist.option_count):
+        opt = olist.get_option_at_index(i)
+        rows.append(("# " if opt.disabled else "") + (str(opt.prompt) if opt.disabled else dialog._visible[int(opt.id)].title))
+    return rows
+
+
+async def test_ctrl_q_quits():
+    app = PostTracerApp()
+    async with app.run_test(size=SIZE) as pilot:
+        await settle(pilot, app, DashboardView)
+        await pilot.press("ctrl+q")
+        await pilot.pause()
+    assert app.return_code == 0 and not app.is_running
+
+
+async def test_ctrl_q_quits_from_inside_dialog():
+    app = PostTracerApp()
+    async with app.run_test(size=SIZE) as pilot:
+        await settle(pilot, app, DashboardView)
+        await pilot.press("ctrl+p")
+        await pilot.pause()
+        await pilot.press("ctrl+q")
+        await pilot.pause()
+    assert not app.is_running
+
+
+async def test_palette_lists_categories_and_runs_commands():
+    app = PostTracerApp()
+    async with app.run_test(size=SIZE) as pilot:
+        await settle(pilot, app, DashboardView)
+        await pilot.press("ctrl+p")
+        await pilot.pause()
+        dialog = app.screen
+        assert isinstance(dialog, SelectDialog)
+        rows = palette_rows(dialog)
+        headers = [r[2:] for r in rows if r.startswith("# ") and r != "# "]
+        assert headers[:2] == ["Campaign", "Post"]
+        assert {"Navigate", "Appearance", "System"} <= set(headers)
+        # Highlight starts on a real command, not a header.
+        assert dialog.selected is not None
+        await pilot.press(*"campaigns")
+        await pilot.pause()
+        assert dialog.selected.title == "Campaigns"
+        await pilot.press("enter")
+        await settle(pilot, app, CampaignsView)
+
+
+async def test_palette_navigation_skips_headers_and_escape_closes():
+    app = PostTracerApp()
+    async with app.run_test(size=SIZE) as pilot:
+        await settle(pilot, app, DashboardView)
+        await pilot.press("ctrl+p")
+        await pilot.pause()
+        dialog = app.screen
+        seen = []
+        for _ in range(6):
+            seen.append(dialog.selected)
+            await pilot.press("down")
+        assert all(s is not None for s in seen)
+        await pilot.press("escape")
+        await pilot.pause()
+        assert not isinstance(app.screen, SelectDialog)
+
+
+async def test_view_commands_appear_in_palette():
+    app = PostTracerApp()
+    async with app.run_test(size=SIZE) as pilot:
+        await settle(pilot, app, DashboardView)
+        await pilot.press("3")
+        await settle(pilot, app, PostsView)
+        ids = {c.id for c in app.collect_commands()}
+        assert {"filter.platform", "filter.status", "post.add"} <= ids
+
+
+async def test_pageup_pagedown_scroll_the_view():
+    app = PostTracerApp()
+    async with app.run_test(size=(120, 24)) as pilot:
+        await settle(pilot, app, DashboardView)
+        view = app.view
+        assert view.max_scroll_y > 0
+        await pilot.press("pagedown")
+        await pilot.pause()
+        assert view.scroll_y > 0
+        await pilot.press("pageup")
+        await pilot.pause()
+        assert view.scroll_y == 0
+
+
+async def test_scrollbars_hidden_by_default_and_toggle_persists(isolated_config):
+    app = PostTracerApp()
+    async with app.run_test(size=SIZE) as pilot:
+        await settle(pilot, app, DashboardView)
+        assert app.has_class("-hide-scrollbars")
+        assert app.view.styles.scrollbar_size_vertical == 0
+        app.action_toggle_scrollbars()
+        await pilot.pause()
+        assert not app.has_class("-hide-scrollbars")
+        assert app.view.styles.scrollbar_size_vertical == 1
+    assert Settings.load().show_scrollbars is True
+
+
+async def test_number_keys_do_not_navigate_while_typing():
+    app = PostTracerApp()
+    async with app.run_test(size=SIZE) as pilot:
+        await settle(pilot, app, DashboardView)
+        await pilot.press("2")
+        await settle(pilot, app, CampaignsView)
+        await pilot.press("slash")
+        await pilot.press("3")
+        await pilot.pause()
+        assert isinstance(app.view, CampaignsView)
+        assert app.view.query_one("#search", Input).value == "3"
+
+
+async def test_drill_down_and_back():
+    app = PostTracerApp()
+    async with app.run_test(size=SIZE) as pilot:
+        await settle(pilot, app, DashboardView)
+        await pilot.press("2")
+        await settle(pilot, app, CampaignsView)
+        await pilot.press("enter")
+        await settle(pilot, app, CampaignDetailView)
+        await pilot.press("enter")
+        await settle(pilot, app, PostDetailView)
+        await pilot.press("escape")
+        await settle(pilot, app, CampaignDetailView)
+        await pilot.press("escape")
+        await settle(pilot, app, CampaignsView)
+
+
+async def test_palette_edit_applies_live_and_persists():
+    app = PostTracerApp()
+    async with app.run_test(size=SIZE) as pilot:
+        await settle(pilot, app, DashboardView)
+        app.action_edit_palette()
+        await settle(pilot, app, PaletteEditorView)
+        await pilot.press("enter")  # edit highlighted token (primary)
+        await pilot.pause()
+        value = app.view.query_one("#value", Input)
+        value.value = "#ff00aa"
+        await pilot.press("enter")
+        for _ in range(20):
+            await pilot.pause(0.02)
+        assert app.get_css_variables()["primary"].lower() == "#ff00aa"
+        assert app.chips.palette.hex("primary") == "#FF00AA"
+    assert Settings.load().overrides["midnight"]["primary"] == "#ff00aa"
+
+
+async def test_switch_palette_via_picker():
+    app = PostTracerApp()
+    async with app.run_test(size=SIZE) as pilot:
+        await settle(pilot, app, DashboardView)
+        app.action_pick_palette()
+        await pilot.pause()
+        await pilot.press(*"paper", "enter")
+        for _ in range(10):
+            await pilot.pause(0.02)
+        assert app.palette.name == "paper"
+        assert app.theme == "pt-paper"
+    assert Settings.load().palette == "paper"
+
+
+async def test_palette_picker_cancel_restores_original():
+    app = PostTracerApp()
+    async with app.run_test(size=SIZE) as pilot:
+        await settle(pilot, app, DashboardView)
+        app.action_pick_palette()
+        await pilot.pause()
+        await pilot.press("down")  # live preview of another palette
+        await pilot.pause()
+        await pilot.press("escape")
+        await pilot.pause()
+        assert app.palette.name == "midnight"
+
+
+async def test_create_campaign_via_form():
+    app = PostTracerApp()
+    async with app.run_test(size=SIZE) as pilot:
+        await settle(pilot, app, DashboardView)
+        await pilot.press("2")
+        await settle(pilot, app, CampaignsView)
+        before = len(app.data.campaigns())
+        await pilot.press("n")
+        await pilot.pause()
+        await pilot.press(*"Launch", "enter", "enter")
+        for _ in range(10):
+            await pilot.pause(0.02)
+        assert len(app.data.campaigns()) == before + 1
