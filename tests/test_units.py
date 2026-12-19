@@ -41,13 +41,13 @@ def test_detect_platform():
     assert detect_platform("https://example.com") is None
 
 
-def test_mock_data_is_consistent():
+async def test_mock_data_is_consistent():
     data = MockDataSource()
-    dash = data.dashboard()
-    assert dash.total_posts == len(data.posts())
+    dash = await data.dashboard()
+    assert dash.total_posts == len(await data.posts())
     assert sum(dash.status_counts.values()) == dash.total_posts
-    campaign = data.campaigns()[0]
-    assert all(p.campaign_id == campaign.id for p in data.posts(campaign_id=campaign.id))
+    campaign = (await data.campaigns())[0]
+    assert all(p.campaign_id == campaign.id for p in await data.posts(campaign_id=campaign.id))
 
 
 def test_settings_defaults_and_roundtrip(isolated_config):
