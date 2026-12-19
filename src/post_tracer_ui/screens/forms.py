@@ -47,12 +47,21 @@ FORM_CSS = """
 """
 
 
-def _hints(*pairs: tuple[str, str]) -> Text:
-    text = Text()
-    for key, label in pairs:
-        text.append(key, style="bold")
-        text.append(f" {label}   ")
-    return text
+class _Hints(Static):
+    """Key hints styled like the status bar."""
+
+    def __init__(self, *pairs: tuple[str, str], **kwargs) -> None:
+        super().__init__(**kwargs)
+        self.pairs = pairs
+
+    def on_mount(self) -> None:
+        from ..widgets.common import hints_text
+
+        self.update(hints_text(self.app.chips, self.pairs))
+
+
+def _hints(*pairs: tuple[str, str]) -> tuple[tuple[str, str], ...]:
+    return pairs
 
 
 class _Form(ModalScreen):
@@ -97,7 +106,7 @@ class CampaignForm(_Form):
                 id="description",
             )
             yield Static(classes="error")
-            yield Static(_hints(("enter", "next / save"), ("ctrl+s", "save"), ("esc", "cancel")), id="hints")
+            yield _Hints(*_hints(("enter", "next / save"), ("ctrl+s", "save"), ("esc", "cancel")), id="hints")
 
     @on(Input.Submitted, "#name")
     def _next(self) -> None:
@@ -144,7 +153,7 @@ class PostForm(_Form):
             yield Input(placeholder="https://www.tiktok.com/@handle/video/…", id="url")
             yield Static(id="detected")
             yield Static(classes="error")
-            yield Static(_hints(("enter", "save"), ("ctrl+s", "save"), ("esc", "cancel")), id="hints")
+            yield _Hints(*_hints(("enter", "save"), ("ctrl+s", "save"), ("esc", "cancel")), id="hints")
 
     def on_mount(self) -> None:
         self.query_one("#url" if self.campaign_id else "#campaign").focus()
@@ -158,11 +167,11 @@ class PostForm(_Form):
         chips = self.app.chips
         platform = detect_platform(url) if url.strip() else None
         if platform:
-            text = Text("Detected  ", style="dim") + chips.platform(platform)
+            text = Text("Detected ", style=self.app.palette.hex("muted")) + chips.platform(platform)
         elif url.strip():
-            text = Text("Detected  ", style="dim") + chips.pill("Unsupported", "warning", icon="!")
+            text = Text("Detected ", style=self.app.palette.hex("muted")) + chips.pill("Unsupported", "warning")
         else:
-            text = Text("Paste a link from TikTok, Instagram, YouTube, Facebook, X or Threads", style="dim")
+            text = Text("Paste a link from TikTok, Instagram, YouTube, Facebook, X or Threads", style=self.app.palette.hex("muted"))
         self.query_one("#detected", Static).update(text)
 
     @on(Input.Submitted, "#url")

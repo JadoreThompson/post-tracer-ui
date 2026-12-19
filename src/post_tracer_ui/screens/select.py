@@ -138,11 +138,9 @@ class SelectDialog(ModalScreen[T | None], Generic[T]):
             yield Static(self._hint_text(), id="hints")
 
     def _hint_text(self) -> Text:
-        text = Text()
-        for key, label in self.hints:
-            text.append(key, style="bold")
-            text.append(f" {label}   ")
-        return text
+        from ..widgets.common import hints_text
+
+        return hints_text(self.app.chips, self.hints)
 
     def on_mount(self) -> None:
         self.query_one("#list", OptionList).can_focus = False
@@ -176,9 +174,9 @@ class SelectDialog(ModalScreen[T | None], Generic[T]):
         grid.add_column(justify="right", no_wrap=True)
         title = Text(option.title)
         if option.description:
-            title.append(f"  {option.description}", style="dim")
+            title.append(f"  {option.description}", style=self.app.palette.hex("muted"))
         marker = Text("●", style=f"bold {self.app.palette.hex('primary')}") if option.current else ""
-        grid.add_row(marker, title, Text(option.footer, style="dim"))
+        grid.add_row(marker, title, Text(option.footer, style=self.app.palette.hex("muted")))
         return grid
 
     def _populate(self, query: str) -> None:
