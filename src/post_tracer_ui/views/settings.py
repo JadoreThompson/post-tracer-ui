@@ -9,7 +9,7 @@ from textual.validation import Function
 from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 
-from ..api import DEFAULT_BASE_URL, validate_base_url
+from ..api import DEFAULT_BASE_URL, normalize_base_url, validate_base_url
 from ..commands import Command
 from ..widgets.chips import ICONS
 from ..widgets.common import SectionTitle
@@ -117,6 +117,8 @@ class SettingsView(View):
         if value and (error := validate_base_url(value)):
             self.app.notify(error, title="Base URL", severity="error")
             return
+        value = normalize_base_url(value) if value else value
+        self.query_one("#base-url", Input).value = value
         self.app.set_base_url(value)
         self.query_one("#settings").focus()
 

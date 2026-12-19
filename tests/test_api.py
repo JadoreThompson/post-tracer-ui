@@ -6,7 +6,7 @@ import uuid
 import httpx2
 import pytest
 
-from post_tracer_ui.api import ApiDataSource, validate_base_url
+from post_tracer_ui.api import ApiDataSource, normalize_base_url, validate_base_url
 from post_tracer_ui.data import ApiUnavailable, DataError
 from post_tracer_ui.models import Platform, PostStatus
 
@@ -135,3 +135,46 @@ async def test_naive_timestamps_are_treated_as_utc():
         lambda r: httpx2.Response(200, json={"page": 1, "size": 100, "data": [naive], "has_next": False})))
     (campaign,) = await api.campaigns()
     assert campaign.created_at.utcoffset().total_seconds() == 0
+
+
+async def test_posts_without_status_default_to_active():
+    """Servers older than the post-status change omit the field entirely."""
+    def legacy(request):
+        response = handler(request)
+        body = json.loads(response.content)
+        for post in body.get("posts", [body]):
+            post.pop("status", None)
+        return httpx2.Response(response.status_code, json=body)
+
+    api = ApiDataSource("http://api.test", transport=httpx2.MockTransport(legacy))
+    dashboard = await api.dashboard()
+    assert [p.status for p in dashboard.posts] == [PostStatus.ACTIVE]
+    assert (await api.post(POST_ID)).status == PostStatus.ACTIVE
+
+
+async def test_base_url_may_include_the_api_prefix():
+    paths = []
+
+    def record(request):
+        paths.append(request.url.path)
+        return handler(request)
+
+    api = ApiDataSource("http://api.test/api/v1/", transport=httpx2.MockTransport(record))
+    assert [c.name for c in await api.campaigns()] == ["Launch"]
+    assert len((await api.dashboard()).posts) == 1
+    assert paths and all(p.startswith("/api/v1/") and "/api/v1/api/" not in p for p in paths)
+    assert normalize_base_url(" http://h:8888/api/v1/ ") == "http://h:8888"
+    assert normalize_base_url("http://h:8888") == "http://h:8888"
+
+
+async def test_wrong_base_path_is_an_error_not_an_empty_list():
+    def fastapi(request):  # unknown routes 404, like the real server
+        if request.url.path.startswith("/nope/"):
+            return httpx2.Response(404, json={"detail": "Not Found"})
+        return handler(request)
+
+    api = ApiDataSource("http://api.test/nope", transport=httpx2.MockTransport(fastapi))
+    with pytest.raises(DataError, match="404"):
+        await api.campaigns()
+    with pytest.raises(DataError, match="404"):
+        await api.dashboard()

@@ -25,7 +25,7 @@ from textual.containers import Container, Horizontal
 from textual.widgets import Static
 
 from .commands import Command, category_rank
-from .api import DEFAULT_BASE_URL, ApiDataSource, validate_base_url
+from .api import DEFAULT_BASE_URL, ApiDataSource, normalize_base_url, validate_base_url
 from .data import ApiUnavailable, DataError, DataSource, MockDataSource
 from .palette import (
     Palette,
@@ -193,7 +193,7 @@ class PostTracerApp(App):
 
     @property
     def base_url(self) -> str:
-        return self._base_url_override or self.settings.api_base_url or DEFAULT_BASE_URL
+        return normalize_base_url(self._base_url_override or self.settings.api_base_url or DEFAULT_BASE_URL)
 
     @property
     def base_url_overridden(self) -> bool:
