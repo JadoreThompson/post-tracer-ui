@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from typing import Any
 
 from rich.text import Text
 from textual import on
@@ -64,14 +66,44 @@ def _hints(*pairs: tuple[str, str]) -> tuple[tuple[str, str], ...]:
     return pairs
 
 
+Submitter = Callable[[Any], Awaitable[str | None]]
+
+
 class _Form(ModalScreen):
+    """Base for forms. If a `submit` coroutine is given, the form stays open while
+    it runs and shows any error it returns inline, so input is never lost."""
+
     BINDINGS = [
         Binding("escape", "cancel", show=False),
         Binding("ctrl+s", "submit", show=False, priority=True),
     ]
 
+    def __init__(self, submit: Submitter | None = None) -> None:
+        super().__init__()
+        self.submit = submit
+        self.busy = False
+
     def action_cancel(self) -> None:
-        self.dismiss(None)
+        if not self.busy:
+            self.dismiss(None)
+
+    def finish(self, value: Any) -> None:
+        if self.submit is None:
+            self.dismiss(value)
+        elif not self.busy:
+            self.busy = True
+            self.show_error(None)
+            self.run_worker(self._send(value), exclusive=True)
+
+    async def _send(self, value: Any) -> None:
+        try:
+            error = await self.submit(value)
+        finally:
+            self.busy = False
+        if error:
+            self.show_error(error)
+        else:
+            self.dismiss(value)
 
     def show_error(self, message: str | None) -> None:
         error = self.query_one(".error", Static)
@@ -88,8 +120,8 @@ class CampaignInput:
 class CampaignForm(_Form):
     DEFAULT_CSS = FORM_CSS.replace("{name}", "CampaignForm")
 
-    def __init__(self, campaign: Campaign | None = None) -> None:
-        super().__init__()
+    def __init__(self, campaign: Campaign | None = None, submit: Submitter | None = None) -> None:
+        super().__init__(submit)
         self.campaign = campaign
 
     def compose(self) -> ComposeResult:
@@ -120,7 +152,7 @@ class CampaignForm(_Form):
             self.query_one("#name").focus()
             return
         description = self.query_one("#description", Input).value.strip() or None
-        self.dismiss(CampaignInput(name, description))
+        self.finish(CampaignInput(name, description))
 
 
 @dataclass
@@ -132,8 +164,9 @@ class PostInput:
 class PostForm(_Form):
     DEFAULT_CSS = FORM_CSS.replace("{name}", "PostForm")
 
-    def __init__(self, campaigns: list[Campaign], campaign_id: str | None = None) -> None:
-        super().__init__()
+    def __init__(self, campaigns: list[Campaign], campaign_id: str | None = None,
+                 submit: Submitter | None = None) -> None:
+        super().__init__(submit)
         self.campaigns = campaigns
         self.campaign_id = campaign_id
 
@@ -184,7 +217,7 @@ class PostForm(_Form):
             return self.show_error("URL must be an absolute http(s) link.")
         if detect_platform(url) is None:
             return self.show_error("That platform isn't supported.")
-        self.dismiss(PostInput(str(campaign), url))
+        self.finish(PostInput(str(campaign), url))
 
 
 class ConfirmDialog(ModalScreen[bool]):
