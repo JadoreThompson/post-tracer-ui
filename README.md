@@ -49,8 +49,14 @@ widget or table cell:
 - **badge**: compact rectangle (`24H`, counts, `MOCK DATA`)
 - **pill**: rounded label (`● Active`, `TikTok`, filter chips)
 
-Settings: badge style `soft` (tinted, default) or `solid`; pill end caps `half`
-(works in any font, default), `round` (Nerd Font), or `none`.
+All chips share one geometry: one cell of padding either side on a full-cell
+background, with icons before the label. That keeps them the same height and on
+the same grid as the surrounding text. Settings: badge style `soft` (tinted,
+default) or `solid`; pill end caps `none` (default, any font) or `round` (Nerd
+Font).
+
+Stat cards show values in large three-row digits, with units on the baseline,
+above small muted labels. Numeric table columns are right-aligned, headers included.
 
 ## Settings and palettes
 
