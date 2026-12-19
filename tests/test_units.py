@@ -110,3 +110,22 @@ def test_solid_badge_uses_tone_background():
     palette = load_palettes()["midnight"]
     solid = Chips(palette, variant="solid").badge("x", "error")
     assert solid.style.bgcolor.triplet.hex.lower() == palette.hex("error").lower()
+
+
+def test_chart_tokens_follow_interface_colours_until_overridden():
+    palette = load_palettes({"midnight": {"primary": "#112233"}})["midnight"]
+    assert palette.hex("chart-line") == "#112233"  # follows overridden primary
+    assert palette.derived_from("chart-line") == "primary"
+    palette.overrides["chart-line"] = "#abcdef"
+    assert palette.hex("chart-line") == "#ABCDEF"
+    assert palette.derived_from("chart-line") is None
+    assert palette.hex("legend-border") == palette.hex("border")
+
+
+def test_export_keeps_chart_tokens_linked(isolated_config):
+    from post_tracer_ui.palette import export_palette
+
+    palette = load_palettes({"midnight": {"chart-axis": "#ff0000"}})["midnight"]
+    data = json.loads(export_palette(palette).read_text(encoding="utf-8"))
+    assert data["colors"]["chart-axis"] == "#ff0000"
+    assert "chart-line" not in data["colors"]

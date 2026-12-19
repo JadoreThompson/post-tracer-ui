@@ -58,9 +58,9 @@ class PaletteEditorView(View):
         Binding("x", "export", "Export", show=False),
     ]
 
-    def __init__(self) -> None:
+    def __init__(self, token: str = "primary") -> None:
         super().__init__()
-        self.token = "primary"
+        self.token = token if token in TOKENS else "primary"
 
     def crumbs(self) -> list[str]:
         return ["Settings", "Palette", self.app.palette.name]
@@ -97,14 +97,25 @@ class PaletteEditorView(View):
     def focus_default(self) -> None:
         self.query_one("#tokens").focus(scroll_visible=False)
 
+    def select_token(self, token: str) -> None:
+        olist = self.query_one("#tokens", OptionList)
+        olist.highlighted = olist.get_option_index(token)
+        olist.focus()
+
     def _token_row(self, token: str) -> RichTable:
         pal = self.app.palette
         grid = RichTable.grid(expand=True, padding=(0, 1))
         grid.add_column(width=4)
         grid.add_column(ratio=1)
         grid.add_column(justify="right")
-        mark = Text(" •", style=f"bold {pal.hex('warning')}") if pal.is_overridden(token) else Text("")
-        grid.add_row(Text("    ", style=f"on {pal.hex(token)}"), Text(token) + mark, Text(pal.hex(token), style=self.app.palette.hex("muted")))
+        muted = pal.hex("muted")
+        if pal.is_overridden(token):
+            mark = Text(" •", style=f"bold {pal.hex('warning')}")
+        elif source := pal.derived_from(token):
+            mark = Text(f" → {source}", style=muted)
+        else:
+            mark = Text("")
+        grid.add_row(Text("    ", style=f"on {pal.hex(token)}"), Text(token) + mark, Text(pal.hex(token), style=muted))
         return grid
 
     def _refresh_rows(self) -> None:
@@ -117,8 +128,11 @@ class PaletteEditorView(View):
         group, help_text = TOKENS[self.token]
         title = Text(self.token, style="bold")
         if pal.is_overridden(self.token):
-            title.append("  ")
+            title.append(" ")
             title.append_text(chips.badge("modified", "warning"))
+        elif source := pal.derived_from(self.token):
+            title.append(" ")
+            title.append_text(chips.pill(f"follows {source}", "muted"))
         self.query_one("#token-title", Static).update(title)
         self.query_one("#token-help", Static).update(f"{group} · {help_text}")
         value = self.query_one("#value", Input)

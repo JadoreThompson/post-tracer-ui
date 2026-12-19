@@ -43,6 +43,31 @@ TOKENS: dict[str, tuple[str, str]] = {
     "facebook": ("Platforms", "Facebook pill"),
     "x": ("Platforms", "X pill"),
     "threads": ("Platforms", "Threads pill"),
+    "chart-background": ("Chart", "Plot area background"),
+    "chart-line": ("Chart", "Views line"),
+    "chart-marker": ("Chart", "24h / 48h window markers"),
+    "chart-axis": ("Chart", "Axis lines"),
+    "chart-axis-focus": ("Chart", "Axis lines while the chart is focused"),
+    "chart-ticks": ("Chart", "Tick labels"),
+    "chart-labels": ("Chart", "Axis titles"),
+    "legend-text": ("Chart", "Legend text"),
+    "legend-border": ("Chart", "Legend border"),
+    "legend-background": ("Chart", "Legend background"),
+}
+
+# Tokens that follow another token unless a palette or override sets them, so
+# existing palettes keep working and a chart can still be themed on its own.
+DERIVED: dict[str, str] = {
+    "chart-background": "surface",
+    "chart-line": "primary",
+    "chart-marker": "accent",
+    "chart-axis": "border",
+    "chart-axis-focus": "primary",
+    "chart-ticks": "muted",
+    "chart-labels": "muted",
+    "legend-text": "foreground",
+    "legend-border": "border",
+    "legend-background": "surface",
 }
 
 _PLATFORMS_DARK = {
@@ -140,9 +165,18 @@ class Palette:
 
     @property
     def colors(self) -> dict[str, str]:
-        merged = {**BUILTINS[DEFAULT]["colors"], **self.base}
-        merged.update({k: v for k, v in self.overrides.items() if k in TOKENS and is_color(v)})
+        overrides = {k: v for k, v in self.overrides.items() if k in TOKENS and is_color(v)}
+        merged = {**BUILTINS[DEFAULT]["colors"], **self.base, **overrides}
+        for token, source in DERIVED.items():
+            if token not in self.base and token not in overrides:
+                merged[token] = merged[source]
         return merged
+
+    def derived_from(self, token: str) -> str | None:
+        """The token this one currently follows, if it isn't set explicitly."""
+        if token in DERIVED and token not in self.base and token not in self.overrides:
+            return DERIVED[token]
+        return None
 
     def hex(self, token: str) -> str:
         return Color.parse(self.colors[token]).hex
@@ -183,7 +217,8 @@ def css_variables(colors: dict[str, str]) -> dict[str, str]:
 
 
 def default_css_variables() -> dict[str, str]:
-    return css_variables(BUILTINS[DEFAULT]["colors"])
+    spec = BUILTINS[DEFAULT]
+    return css_variables(Palette(DEFAULT, spec["dark"], dict(spec["colors"])).colors)
 
 
 def palette_dir() -> Path:
@@ -217,7 +252,9 @@ def export_palette(palette: Palette) -> Path:
     directory.mkdir(parents=True, exist_ok=True)
     name = palette.name if palette.source != "built-in" else f"{palette.name}-custom"
     path = directory / f"{name}.json"
+    # Tokens still following another token stay linked in the exported file.
+    colors = {k: v for k, v in palette.colors.items() if palette.derived_from(k) is None}
     path.write_text(
-        json.dumps({"name": name, "dark": palette.dark, "colors": palette.colors}, indent=2), encoding="utf-8"
+        json.dumps({"name": name, "dark": palette.dark, "colors": colors}, indent=2), encoding="utf-8"
     )
     return path
