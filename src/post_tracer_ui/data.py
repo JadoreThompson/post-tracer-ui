@@ -25,22 +25,59 @@ from .models import (
 )
 
 
+class DataError(Exception):
+    """A data source failed; the message is safe to show to the user."""
+
+
+class ApiUnavailable(DataError):
+    """The API couldn't be reached at all (connection refused, DNS, timeout)."""
+
+
 class DataSource(Protocol):
-    def campaigns(self, query: str | None = None) -> list[Campaign]: ...
-    def campaign(self, campaign_id: str) -> Campaign | None: ...
-    def create_campaign(self, name: str, description: str | None) -> Campaign: ...
-    def update_campaign(self, campaign_id: str, name: str, description: str | None) -> Campaign: ...
-    def delete_campaign(self, campaign_id: str) -> None: ...
-    def posts(
+    """Everything the UI reads or writes. All methods are async so network
+    calls never block the interface. Failures raise `DataError`."""
+
+    label: str
+
+    async def campaigns(self) -> list[Campaign]: ...
+    async def campaign(self, campaign_id: str) -> Campaign | None: ...
+    async def create_campaign(self, name: str, description: str | None) -> Campaign: ...
+    async def update_campaign(self, campaign_id: str, name: str, description: str | None) -> Campaign: ...
+    async def delete_campaign(self, campaign_id: str) -> None: ...
+    async def posts(
         self,
         campaign_id: str | None = None,
         platform: Platform | None = None,
         status: PostStatus | None = None,
     ) -> list[Post]: ...
-    def post(self, post_id: str) -> Post | None: ...
-    def create_post(self, campaign_id: str, url: str) -> Post: ...
-    def delete_post(self, post_id: str) -> None: ...
-    def dashboard(self, campaign_id: str | None = None) -> Dashboard: ...
+    async def post(self, post_id: str) -> Post | None: ...
+    async def create_post(self, campaign_id: str, url: str) -> Post: ...
+    async def delete_post(self, post_id: str) -> None: ...
+    async def dashboard(self, campaign_id: str | None = None) -> Dashboard: ...
+
+
+def build_dashboard(posts: list[Post], totals=None, m24=None, m48=None, with_metrics=None) -> Dashboard:
+    """Assemble a Dashboard, computing any aggregate the source didn't supply."""
+    if totals is None:
+        totals, m24, m48, with_metrics = Metrics(), Metrics(), Metrics(), 0
+        for p in posts:
+            if p.latest:
+                with_metrics += 1
+                totals = totals + p.latest
+            if p.window_24h and p.window_24h.metrics:
+                m24 = m24 + p.window_24h.metrics
+            if p.window_48h and p.window_48h.metrics:
+                m48 = m48 + p.window_48h.metrics
+    return Dashboard(
+        total_posts=len(posts),
+        posts_with_metrics=with_metrics,
+        totals=totals,
+        metrics_24h=m24,
+        metrics_48h=m48,
+        status_counts=Counter(p.status for p in posts),
+        platform_counts=Counter(p.platform for p in posts),
+        posts=sorted(posts, key=lambda p: p.latest.views if p.latest else -1, reverse=True),
+    )
 
 
 def detect_platform(url: str) -> Platform | None:
@@ -88,6 +125,8 @@ def compute_windows(post: Post) -> None:
 
 class MockDataSource:
     """Deterministic sample data so the UI can be designed without the API."""
+
+    label = "mock data"
 
     CAMPAIGNS = [
         ("Summer Launch", "Hero product launch across short-form video."),
@@ -170,33 +209,29 @@ class MockDataSource:
         return post
 
     # -- campaigns -------------------------------------------------------
-    def campaigns(self, query: str | None = None) -> list[Campaign]:
-        items = sorted(self._campaigns.values(), key=lambda c: c.created_at, reverse=True)
-        if query:
-            q = query.lower()
-            items = [c for c in items if q in c.name.lower()]
-        return items
+    async def campaigns(self) -> list[Campaign]:
+        return sorted(self._campaigns.values(), key=lambda c: c.created_at, reverse=True)
 
-    def campaign(self, campaign_id: str) -> Campaign | None:
+    async def campaign(self, campaign_id: str) -> Campaign | None:
         return self._campaigns.get(campaign_id)
 
-    def create_campaign(self, name: str, description: str | None) -> Campaign:
+    async def create_campaign(self, name: str, description: str | None) -> Campaign:
         c = Campaign(str(uuid.uuid4()), name, description, datetime.now(UTC), datetime.now(UTC))
         self._campaigns[c.id] = c
         return c
 
-    def update_campaign(self, campaign_id: str, name: str, description: str | None) -> Campaign:
+    async def update_campaign(self, campaign_id: str, name: str, description: str | None) -> Campaign:
         c = self._campaigns[campaign_id]
         c.name, c.description, c.updated_at = name, description, datetime.now(UTC)
         return c
 
-    def delete_campaign(self, campaign_id: str) -> None:
+    async def delete_campaign(self, campaign_id: str) -> None:
         self._campaigns.pop(campaign_id, None)
         for pid in [p.id for p in self._posts.values() if p.campaign_id == campaign_id]:
             del self._posts[pid]
 
     # -- posts -----------------------------------------------------------
-    def posts(self, campaign_id=None, platform=None, status=None) -> list[Post]:
+    def _filter(self, campaign_id=None, platform=None, status=None) -> list[Post]:
         items = [
             p
             for p in self._posts.values()
@@ -206,40 +241,23 @@ class MockDataSource:
         ]
         return sorted(items, key=lambda p: p.uploaded_at, reverse=True)
 
-    def post(self, post_id: str) -> Post | None:
+    async def posts(self, campaign_id=None, platform=None, status=None) -> list[Post]:
+        return self._filter(campaign_id, platform, status)
+
+    async def post(self, post_id: str) -> Post | None:
         return self._posts.get(post_id)
 
-    def create_post(self, campaign_id: str, url: str) -> Post:
+    async def create_post(self, campaign_id: str, url: str) -> Post:
         platform = detect_platform(url)
         if platform is None:
-            raise ValueError("Unsupported platform URL")
+            raise DataError("That platform isn't supported.")
         post = self._posts_add(campaign_id, platform, PostStatus.ACTIVE, datetime.now(UTC))
         post.url = url
         return post
 
-    def delete_post(self, post_id: str) -> None:
+    async def delete_post(self, post_id: str) -> None:
         self._posts.pop(post_id, None)
 
     # -- analytics -------------------------------------------------------
-    def dashboard(self, campaign_id: str | None = None) -> Dashboard:
-        posts = self.posts(campaign_id=campaign_id)
-        totals, m24, m48 = Metrics(), Metrics(), Metrics()
-        with_metrics = 0
-        for p in posts:
-            if p.latest:
-                with_metrics += 1
-                totals = totals + p.latest
-            if p.window_24h and p.window_24h.metrics:
-                m24 = m24 + p.window_24h.metrics
-            if p.window_48h and p.window_48h.metrics:
-                m48 = m48 + p.window_48h.metrics
-        return Dashboard(
-            total_posts=len(posts),
-            posts_with_metrics=with_metrics,
-            totals=totals,
-            metrics_24h=m24,
-            metrics_48h=m48,
-            status_counts=Counter(p.status for p in posts),
-            platform_counts=Counter(p.platform for p in posts),
-            posts=sorted(posts, key=lambda p: p.latest.views if p.latest else -1, reverse=True),
-        )
+    async def dashboard(self, campaign_id: str | None = None) -> Dashboard:
+        return build_dashboard(self._filter(campaign_id=campaign_id))

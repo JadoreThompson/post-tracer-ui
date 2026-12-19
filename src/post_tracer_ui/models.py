@@ -95,15 +95,19 @@ class Post:
     url: str
     status: PostStatus
     uploaded_at: datetime
-    created_at: datetime
-    updated_at: datetime
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
     timeline: list[Snapshot] = field(default_factory=list)
     window_24h: Window | None = None
     window_48h: Window | None = None
+    # Summary endpoints send only the latest snapshot, not the full timeline.
+    latest_snapshot: Snapshot | None = None
 
     @property
     def latest(self) -> Metrics | None:
-        return self.timeline[-1].metrics if self.timeline else None
+        if self.timeline:
+            return self.timeline[-1].metrics
+        return self.latest_snapshot.metrics if self.latest_snapshot else None
 
 
 @dataclass(slots=True)
