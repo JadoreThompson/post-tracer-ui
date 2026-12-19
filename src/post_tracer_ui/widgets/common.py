@@ -10,7 +10,7 @@ from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Vertical
 from textual.geometry import Region, Spacing
-from textual.widgets import DataTable, Digits, Static
+from textual.widgets import DataTable, Static
 
 
 class SectionTitle(Static):
@@ -34,14 +34,14 @@ class SectionTitle(Static):
 
 
 class StatCard(Vertical):
-    """A KPI tile with a clear type hierarchy.
+    """A KPI tile with a clear type hierarchy, in the regular terminal font.
 
-        VIEWS                 <- small muted label
-        ╺┓ ┏━┓ ┏━┓            <- value in large 3-row digits;
-         ┃ ┗━┫ ┃ ┃ .4M        units and decimals sit on the baseline
-        ╺┻╸  ╹ ┗━┛
-        24h          92.4k    <- secondary rows: muted label, bold value,
-        48h          1.2M        right-aligned to the card edge
+        VIEWS                 <- muted label
+                              
+        228.2k                <- headline: the only bold value, on its own
+                                 line, with the unit muted
+        24h          92.4k    <- secondary rows: muted label, regular-weight
+        48h          1.2M        value right-aligned to the card edge
     """
 
     DEFAULT_CSS = """
@@ -54,7 +54,7 @@ class StatCard(Vertical):
     }
     StatCard:last-of-type { margin-right: 0; }
     StatCard .label { color: $pt-muted; text-style: bold; height: 1; }
-    StatCard Digits { color: $foreground; text-style: bold; width: auto; margin: 1 0; }
+    StatCard .value { height: 1; margin: 1 0; }
     StatCard .rows { height: auto; }
     """
 
@@ -64,9 +64,19 @@ class StatCard(Vertical):
 
     def compose(self) -> ComposeResult:
         yield Static(self.label.upper(), classes="label")
-        yield Digits(self.value)
+        yield Static(self._headline(), classes="value")
         if self.rows:
             yield Static(self._rows(), classes="rows")
+
+    def _headline(self) -> Text:
+        palette = self.app.palette
+        number, unit = self.value, ""
+        if number[-1:] in ("k", "M", "B") and number[:-1].replace(".", "").lstrip("-").isdigit():
+            number, unit = number[:-1], number[-1]
+        text = Text(number, style=f"bold {palette.hex('foreground')}")
+        if unit:
+            text.append(unit, style=f"bold {palette.hex('muted')}")
+        return text
 
     def _rows(self) -> RichTable:
         muted = self.app.palette.hex("muted")
@@ -74,7 +84,7 @@ class StatCard(Vertical):
         grid.add_column(no_wrap=True)
         grid.add_column(justify="right", no_wrap=True)
         for label, value in self.rows:
-            value = Text(value, style="bold") if isinstance(value, str) else value
+            value = Text(value, style=self.app.palette.hex("foreground")) if isinstance(value, str) else value
             grid.add_row(Text(label, style=muted), value)
         return grid
 

@@ -55,8 +55,9 @@ the same grid as the surrounding text. Settings: badge style `soft` (tinted,
 default) or `solid`; pill end caps `none` (default, any font) or `round` (Nerd
 Font).
 
-Stat cards show values in large three-row digits, with units on the baseline,
-above small muted labels. Numeric table columns are right-aligned, headers included.
+Stat cards keep everything in the regular font. Headline values are bold and
+full-brightness on their own line, units are muted, and labels are muted
+throughout. Numeric table columns are right-aligned, headers included.
 
 ## Settings and palettes
 
