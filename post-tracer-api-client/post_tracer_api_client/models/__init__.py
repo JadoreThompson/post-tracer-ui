@@ -16,6 +16,7 @@ from .post_metrics import PostMetrics
 from .post_response import PostResponse
 from .post_snapshot_response import PostSnapshotResponse
 from .post_sort_field import PostSortField
+from .post_status import PostStatus
 from .post_update import PostUpdate
 from .post_url_analytics_request import PostUrlAnalyticsRequest
 from .post_url_analytics_response import PostUrlAnalyticsResponse
@@ -41,6 +42,7 @@ __all__ = (
     "PostResponse",
     "PostSnapshotResponse",
     "PostSortField",
+    "PostStatus",
     "PostUpdate",
     "PostUrlAnalyticsRequest",
     "PostUrlAnalyticsResponse",

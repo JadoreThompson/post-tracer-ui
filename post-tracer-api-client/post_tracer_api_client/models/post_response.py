@@ -9,6 +9,7 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..models.platform import Platform
+from ..models.post_status import PostStatus
 
 T = TypeVar("T", bound="PostResponse")
 
@@ -21,6 +22,7 @@ class PostResponse:
         campaign_id (UUID):
         platform (Platform):
         url (str):
+        status (PostStatus):
         uploaded_at (datetime.datetime):
         created_at (datetime.datetime):
         updated_at (datetime.datetime):
@@ -30,6 +32,7 @@ class PostResponse:
     campaign_id: UUID
     platform: Platform
     url: str
+    status: PostStatus
     uploaded_at: datetime.datetime
     created_at: datetime.datetime
     updated_at: datetime.datetime
@@ -43,6 +46,8 @@ class PostResponse:
         platform = self.platform.value
 
         url = self.url
+
+        status = self.status.value
 
         uploaded_at = self.uploaded_at.isoformat()
 
@@ -58,6 +63,7 @@ class PostResponse:
                 "campaign_id": campaign_id,
                 "platform": platform,
                 "url": url,
+                "status": status,
                 "uploaded_at": uploaded_at,
                 "created_at": created_at,
                 "updated_at": updated_at,
@@ -77,6 +83,8 @@ class PostResponse:
 
         url = d.pop("url")
 
+        status = PostStatus(d.pop("status"))
+
         uploaded_at = datetime.datetime.fromisoformat(d.pop("uploaded_at"))
 
         created_at = datetime.datetime.fromisoformat(d.pop("created_at"))
@@ -88,6 +96,7 @@ class PostResponse:
             campaign_id=campaign_id,
             platform=platform,
             url=url,
+            status=status,
             uploaded_at=uploaded_at,
             created_at=created_at,
             updated_at=updated_at,

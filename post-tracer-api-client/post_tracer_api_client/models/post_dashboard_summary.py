@@ -9,6 +9,7 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..models.platform import Platform
+from ..models.post_status import PostStatus
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
@@ -27,6 +28,7 @@ class PostDashboardSummary:
         campaign_id (UUID):
         platform (Platform):
         url (str):
+        status (PostStatus):
         uploaded_at (datetime.datetime):
         analytics_24h (WindowAnalytics):
         analytics_48h (WindowAnalytics):
@@ -37,6 +39,7 @@ class PostDashboardSummary:
     campaign_id: UUID
     platform: Platform
     url: str
+    status: PostStatus
     uploaded_at: datetime.datetime
     analytics_24h: WindowAnalytics
     analytics_48h: WindowAnalytics
@@ -53,6 +56,8 @@ class PostDashboardSummary:
         platform = self.platform.value
 
         url = self.url
+
+        status = self.status.value
 
         uploaded_at = self.uploaded_at.isoformat()
 
@@ -76,6 +81,7 @@ class PostDashboardSummary:
                 "campaign_id": campaign_id,
                 "platform": platform,
                 "url": url,
+                "status": status,
                 "uploaded_at": uploaded_at,
                 "analytics_24h": analytics_24h,
                 "analytics_48h": analytics_48h,
@@ -99,6 +105,8 @@ class PostDashboardSummary:
         platform = Platform(d.pop("platform"))
 
         url = d.pop("url")
+
+        status = PostStatus(d.pop("status"))
 
         uploaded_at = datetime.datetime.fromisoformat(d.pop("uploaded_at"))
 
@@ -128,6 +136,7 @@ class PostDashboardSummary:
             campaign_id=campaign_id,
             platform=platform,
             url=url,
+            status=status,
             uploaded_at=uploaded_at,
             analytics_24h=analytics_24h,
             analytics_48h=analytics_48h,
