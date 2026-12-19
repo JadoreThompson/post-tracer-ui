@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
+from rich.table import Table as RichTable
 from rich.text import Text
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Vertical
 from textual.geometry import Region, Spacing
-from textual.widgets import DataTable, Static
+from textual.widgets import DataTable, Digits, Static
 
 
 class SectionTitle(Static):
@@ -27,36 +28,60 @@ class SectionTitle(Static):
     def __init__(self, title: str, extra: Text | None = None, **kwargs) -> None:
         text = Text(title)
         if extra is not None:
-            text.append("  ")
+            text.append(" ")
             text.append_text(extra)
         super().__init__(text, **kwargs)
 
 
 class StatCard(Vertical):
-    """A KPI tile: label, big value, and a row of pills underneath."""
+    """A KPI tile with a clear type hierarchy.
+
+        VIEWS                 <- small muted label
+        ╺┓ ┏━┓ ┏━┓            <- value in large 3-row digits;
+         ┃ ┗━┫ ┃ ┃ .4M        units and decimals sit on the baseline
+        ╺┻╸  ╹ ┗━┛
+        24h          92.4k    <- secondary rows: muted label, bold value,
+        48h          1.2M        right-aligned to the card edge
+    """
 
     DEFAULT_CSS = """
     StatCard {
         width: 1fr;
-        height: 5;
-        padding: 0 1;
+        height: auto;
+        padding: 1 2;
         margin: 0 1 0 0;
         background: $surface;
     }
     StatCard:last-of-type { margin-right: 0; }
-    StatCard .label { color: $pt-muted; }
-    StatCard .value { text-style: bold; color: $foreground; padding-top: 1; }
-    StatCard .sub { height: 1; }
+    StatCard .label { color: $pt-muted; text-style: bold; height: 1; }
+    StatCard Digits { color: $foreground; text-style: bold; width: auto; margin: 1 0; }
+    StatCard .rows { height: auto; }
     """
 
-    def __init__(self, label: str, value: str, sub: Text | None = None, **kwargs) -> None:
+    def __init__(self, label: str, value: str, rows: list[tuple[str, Text | str]] | None = None, **kwargs) -> None:
         super().__init__(**kwargs)
-        self.label, self.value, self.sub = label, value, sub
+        self.label, self.value, self.rows = label, value, rows or []
 
     def compose(self) -> ComposeResult:
         yield Static(self.label.upper(), classes="label")
-        yield Static(self.value, classes="value")
-        yield Static(self.sub or "", classes="sub")
+        yield Digits(self.value)
+        if self.rows:
+            yield Static(self._rows(), classes="rows")
+
+    def _rows(self) -> RichTable:
+        muted = self.app.palette.hex("muted")
+        grid = RichTable.grid(expand=True)
+        grid.add_column(no_wrap=True)
+        grid.add_column(justify="right", no_wrap=True)
+        for label, value in self.rows:
+            value = Text(value, style="bold") if isinstance(value, str) else value
+            grid.add_row(Text(label, style=muted), value)
+        return grid
+
+
+def numeric(label: str) -> Text:
+    """A right-aligned column header, matching right-aligned numeric cells."""
+    return Text(label, justify="right")
 
 
 class Table(DataTable):
