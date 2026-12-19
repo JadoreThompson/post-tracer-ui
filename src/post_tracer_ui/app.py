@@ -18,13 +18,15 @@ import webbrowser
 from collections.abc import Callable
 
 from rich.text import Text
+from textual import work
 from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import Container, Horizontal
 from textual.widgets import Static
 
 from .commands import Command, category_rank
-from .data import DataSource, MockDataSource
+from .api import DEFAULT_BASE_URL, ApiDataSource, validate_base_url
+from .data import ApiUnavailable, DataError, DataSource, MockDataSource
 from .palette import (
     Palette,
     default_css_variables,
@@ -101,16 +103,26 @@ class PostTracerApp(App):
         Binding("pageup", "page(-1)", show=False),
         Binding("pagedown", "page(1)", show=False),
         Binding("escape", "back", show=False),
+        Binding("ctrl+r", "refresh", "Refresh", show=False),
         Binding("1", "goto('campaigns')", show=False),
         Binding("2", "goto('posts')", show=False),
         Binding("3", "goto('settings')", show=False),
         Binding("question_mark", "goto('help')", show=False),
     ]
 
-    def __init__(self, data: DataSource | None = None, settings: Settings | None = None) -> None:
+    def __init__(
+        self,
+        data: DataSource | None = None,
+        settings: Settings | None = None,
+        *,
+        base_url: str | None = None,
+    ) -> None:
         super().__init__()
-        self.data: DataSource = data or MockDataSource()
         self.settings = settings or Settings.load()
+        self._base_url_override = base_url
+        self.data: DataSource = data or ApiDataSource(self.base_url)
+        # (ok, message): ok is None until the first request completes.
+        self.connection: tuple[bool | None, str] = (None, "")
         self.palettes: dict[str, Palette] = load_palettes(self.settings.overrides)
         if self.settings.palette not in self.palettes:
             self.settings.palette = "midnight"
@@ -174,6 +186,63 @@ class PostTracerApp(App):
         self.notify(f"Exported to {path}", title="Palette")
         self.palettes = load_palettes(self.settings.overrides)
 
+    # -- data source -----------------------------------------------------------
+    @property
+    def mock(self) -> bool:
+        return isinstance(self.data, MockDataSource)
+
+    @property
+    def base_url(self) -> str:
+        return self._base_url_override or self.settings.api_base_url or DEFAULT_BASE_URL
+
+    @property
+    def base_url_overridden(self) -> bool:
+        return bool(self._base_url_override)
+
+    def set_connection(self, ok: bool, message: str = "") -> None:
+        self.connection = (ok, message)
+        self.refresh_chrome()
+        if isinstance(self.view, SettingsView):
+            self.view.refresh_api_status()
+
+    def set_base_url(self, value: str) -> None:
+        """Persist a new base URL ('' = default) and reconnect."""
+        self.settings.api_base_url = value
+        self.settings.save()
+        self._base_url_override = None
+        if self.mock:
+            self.notify("Saved. Running with --mock, so it applies next launch.", title="Base URL")
+            return
+        self._reconnect()
+
+    @work(exclusive=True, group="reconnect")
+    async def _reconnect(self) -> None:
+        old, self.data = self.data, ApiDataSource(self.base_url)
+        if isinstance(old, ApiDataSource):
+            await old.aclose()
+        self.connection = (None, "")
+        try:
+            await self.data.campaigns()
+        except DataError as exc:
+            self.set_connection(not isinstance(exc, ApiUnavailable), str(exc))
+            self.notify(str(exc), title="Base URL saved", severity="warning")
+        else:
+            self.set_connection(True)
+            self.notify(f"Connected to {self.base_url}", title="Base URL saved")
+
+    def action_refresh(self) -> None:
+        if self.view is not None and self.view.needs_data:
+            self.view.refetch()
+
+    def api_error(self, exc: DataError) -> None:
+        if isinstance(exc, ApiUnavailable):
+            self.set_connection(False, str(exc))
+        self.notify(str(exc), title="API error", severity="error")
+
+    async def on_unmount(self) -> None:
+        if isinstance(self.data, ApiDataSource):
+            await self.data.aclose()
+
     # -- layout ----------------------------------------------------------------
     def compose(self) -> ComposeResult:
         yield TopBar()
@@ -202,13 +271,22 @@ class PostTracerApp(App):
             for i, c in enumerate(view.crumbs())
         )
         self.query_one("#crumbs", Static).update(crumbs)
-        self.query_one("#source", Static).update(
-            self.chips.badge("mock data", "warning") if isinstance(self.data, MockDataSource) else ""
-        )
+        self.query_one("#source", Static).update(self._source_chip())
         self.query_one("#hints", Static).update(hints_text(self.chips, view.hints()))
         self.query_one("#global", Static).update(
             hints_text(self.chips, [("ctrl+p", "commands"), ("ctrl+q", "quit")])
         )
+
+    def _source_chip(self) -> Text:
+        if self.mock:
+            return self.chips.badge("mock data", "warning")
+        ok, _ = self.connection
+        label = self.data.label
+        if ok:
+            return self.chips.pill(label, "success", icon="●")
+        if ok is False:
+            return self.chips.pill(f"{label} offline", "error", icon="●")
+        return self.chips.pill(label, "muted", icon="○")
 
     # -- routing ---------------------------------------------------------------
     def navigate(self, factory: ViewFactory, *, reset: bool = False) -> None:
@@ -361,75 +439,105 @@ class PostTracerApp(App):
         self.chips = self._make_chips()
         self.call_after_refresh(self._repaint_view)
 
-    # -- data actions (mock-backed for now) ------------------------------------
-    def _reload_view(self) -> None:
-        if self.view:
-            self.call_later(self.view.reload)
+    # -- data actions ------------------------------------------------------------
+    def _refetch_view(self) -> None:
+        if self.view and self.view.needs_data:
+            self.view.refetch()
 
-    def new_campaign(self) -> None:
-        def done(result) -> None:
-            if result:
-                c = self.data.create_campaign(result.name, result.description)
-                self.notify(f"Created {c.name}")
-                self._reload_view()
+    async def _attempt(self, coro) -> str | None:
+        """Run a mutation; return an error message for the form, or None."""
+        try:
+            await coro
+        except DataError as exc:
+            return str(exc)
+        return None
 
-        self.push_screen(CampaignForm(), done)
+    @work(group="mutate")
+    async def new_campaign(self) -> None:
+        async def submit(v) -> str | None:
+            return await self._attempt(self.data.create_campaign(v.name, v.description))
 
-    def edit_campaign(self, campaign_id: str) -> None:
-        campaign = self.data.campaign(campaign_id)
+        if result := await self.push_screen_wait(CampaignForm(submit=submit)):
+            self.notify(f"Created {result.name}")
+            self._refetch_view()
+
+    @work(group="mutate")
+    async def edit_campaign(self, campaign_id: str) -> None:
+        try:
+            campaign = await self.data.campaign(campaign_id)
+        except DataError as exc:
+            return self.api_error(exc)
         if campaign is None:
-            return
+            return self.notify("Campaign no longer exists.", severity="warning")
 
-        def done(result) -> None:
-            if result:
-                self.data.update_campaign(campaign_id, result.name, result.description)
-                self.notify("Campaign updated")
-                self._reload_view()
+        async def submit(v) -> str | None:
+            return await self._attempt(self.data.update_campaign(campaign_id, v.name, v.description))
 
-        self.push_screen(CampaignForm(campaign), done)
+        if await self.push_screen_wait(CampaignForm(campaign, submit=submit)):
+            self.notify("Campaign updated")
+            self._refetch_view()
 
-    def delete_campaign(self, campaign_id: str) -> None:
-        campaign = self.data.campaign(campaign_id)
+    @work(group="mutate")
+    async def delete_campaign(self, campaign_id: str) -> None:
+        try:
+            campaign = await self.data.campaign(campaign_id)
+            n = len(await self.data.posts(campaign_id=campaign_id)) if campaign else 0
+        except DataError as exc:
+            return self.api_error(exc)
         if campaign is None:
+            return self.notify("Campaign no longer exists.", severity="warning")
+        message = f"Delete “{campaign.name}” and its {n} posts? This can't be undone."
+        if not await self.push_screen_wait(ConfirmDialog("Delete campaign", message)):
             return
-        n = len(self.data.posts(campaign_id=campaign_id))
+        try:
+            await self.data.delete_campaign(campaign_id)
+        except DataError as exc:
+            return self.api_error(exc)
+        self.notify(f"Deleted {campaign.name}", severity="warning")
+        if isinstance(self.view, CampaignDetailView):
+            self.navigate(CampaignsView, reset=True)
+        else:
+            self._refetch_view()
 
-        def done(ok: bool | None) -> None:
-            if ok:
-                self.data.delete_campaign(campaign_id)
-                self.notify(f"Deleted {campaign.name}", severity="warning")
-                if isinstance(self.view, CampaignDetailView):
-                    self.navigate(CampaignsView, reset=True)
-                else:
-                    self._reload_view()
+    @work(group="mutate")
+    async def add_post(self, campaign_id: str | None) -> None:
+        try:
+            campaigns = await self.data.campaigns()
+        except DataError as exc:
+            return self.api_error(exc)
+        if not campaigns:
+            return self.notify("Create a campaign first.", severity="warning")
 
-        self.push_screen(
-            ConfirmDialog("Delete campaign", f"Delete “{campaign.name}” and its {n} posts? This can't be undone."),
-            done,
-        )
+        async def submit(v) -> str | None:
+            return await self._attempt(self.data.create_post(v.campaign_id, v.url))
 
-    def add_post(self, campaign_id: str | None) -> None:
-        def done(result) -> None:
-            if result:
-                post = self.data.create_post(result.campaign_id, result.url)
-                self.notify(f"Added {post.platform.label} post")
-                self._reload_view()
+        if await self.push_screen_wait(PostForm(campaigns, campaign_id, submit=submit)):
+            self.notify("Post added")
+            self._refetch_view()
 
-        self.push_screen(PostForm(self.data.campaigns(), campaign_id), done)
-
-    def delete_post(self, post_id: str) -> None:
-        def done(ok: bool | None) -> None:
-            if ok:
-                self.data.delete_post(post_id)
-                self.notify("Post deleted", severity="warning")
-                self.action_back()
-
-        self.push_screen(ConfirmDialog("Delete post", "Delete this post and its snapshots?"), done)
+    @work(group="mutate")
+    async def delete_post(self, post_id: str) -> None:
+        if not await self.push_screen_wait(ConfirmDialog("Delete post", "Delete this post and its snapshots?")):
+            return
+        try:
+            await self.data.delete_post(post_id)
+        except DataError as exc:
+            return self.api_error(exc)
+        self.notify("Post deleted", severity="warning")
+        self.action_back()
 
     def open_url(self, url: str) -> None:
         webbrowser.open(url)
         self.notify("Opened in browser")
 
 
-def main() -> None:
-    PostTracerApp().run()
+def main(argv: list[str] | None = None) -> None:
+    import argparse
+
+    parser = argparse.ArgumentParser(prog="post-tracer-ui", description="Terminal UI for Post Tracer")
+    parser.add_argument("--base-url", help="API base URL for this run (doesn't change settings)")
+    parser.add_argument("--mock", action="store_true", help="use built-in sample data instead of the API")
+    args = parser.parse_args(argv)
+    if args.base_url and (error := validate_base_url(args.base_url)):
+        parser.error(error)
+    PostTracerApp(MockDataSource() if args.mock else None, base_url=args.base_url).run()

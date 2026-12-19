@@ -2,6 +2,7 @@ import pytest
 from textual.widgets import Input, OptionList
 
 from post_tracer_ui.app import PostTracerApp
+from post_tracer_ui.data import MockDataSource
 from post_tracer_ui.screens.select import SelectDialog
 from post_tracer_ui.settings import Settings
 from post_tracer_ui.views.campaigns import CampaignDetailView, CampaignsView
@@ -11,12 +12,21 @@ from post_tracer_ui.views.posts import PostDetailView, PostsView
 SIZE = (120, 30)
 
 
+def make_app(**kwargs) -> PostTracerApp:
+    return PostTracerApp(MockDataSource(), **kwargs)
+
+
 async def settle(pilot, app, view_type=None):
-    for _ in range(50):
+    """Wait until `view_type` is shown and has finished loading its data."""
+    for _ in range(100):
         await pilot.pause(0.02)
-        if view_type is None or isinstance(app.view, view_type):
+        view = app.view
+        if (view_type is None or isinstance(view, view_type)) and view is not None and (
+            view.loaded or view.error is not None
+        ):
+            await pilot.pause(0.02)
             return
-    raise AssertionError(f"expected {view_type}, got {type(app.view)}")
+    raise AssertionError(f"expected loaded {view_type}, got {type(app.view)}")
 
 
 def palette_rows(dialog: SelectDialog) -> list[str]:
@@ -29,7 +39,7 @@ def palette_rows(dialog: SelectDialog) -> list[str]:
 
 
 async def test_ctrl_q_quits():
-    app = PostTracerApp()
+    app = make_app()
     async with app.run_test(size=SIZE) as pilot:
         await settle(pilot, app, CampaignsView)
         await pilot.press("ctrl+q")
@@ -38,7 +48,7 @@ async def test_ctrl_q_quits():
 
 
 async def test_ctrl_q_quits_from_inside_dialog():
-    app = PostTracerApp()
+    app = make_app()
     async with app.run_test(size=SIZE) as pilot:
         await settle(pilot, app, CampaignsView)
         await pilot.press("ctrl+p")
@@ -49,7 +59,7 @@ async def test_ctrl_q_quits_from_inside_dialog():
 
 
 async def test_palette_lists_categories_and_runs_commands():
-    app = PostTracerApp()
+    app = make_app()
     async with app.run_test(size=SIZE) as pilot:
         await settle(pilot, app, CampaignsView)
         await pilot.press("ctrl+p")
@@ -70,7 +80,7 @@ async def test_palette_lists_categories_and_runs_commands():
 
 
 async def test_palette_navigation_skips_headers_and_escape_closes():
-    app = PostTracerApp()
+    app = make_app()
     async with app.run_test(size=SIZE) as pilot:
         await settle(pilot, app, CampaignsView)
         await pilot.press("ctrl+p")
@@ -87,7 +97,7 @@ async def test_palette_navigation_skips_headers_and_escape_closes():
 
 
 async def test_view_commands_appear_in_palette():
-    app = PostTracerApp()
+    app = make_app()
     async with app.run_test(size=SIZE) as pilot:
         await settle(pilot, app, CampaignsView)
         await pilot.press("2")
@@ -97,7 +107,7 @@ async def test_view_commands_appear_in_palette():
 
 
 async def test_pageup_pagedown_scroll_the_view():
-    app = PostTracerApp()
+    app = make_app()
     async with app.run_test(size=(120, 24)) as pilot:
         await settle(pilot, app, CampaignsView)
         await pilot.press("2")
@@ -113,7 +123,7 @@ async def test_pageup_pagedown_scroll_the_view():
 
 
 async def test_scrollbars_hidden_by_default_and_toggle_persists(isolated_config):
-    app = PostTracerApp()
+    app = make_app()
     async with app.run_test(size=SIZE) as pilot:
         await settle(pilot, app, CampaignsView)
         assert app.has_class("-hide-scrollbars")
@@ -126,7 +136,7 @@ async def test_scrollbars_hidden_by_default_and_toggle_persists(isolated_config)
 
 
 async def test_number_keys_do_not_navigate_while_typing():
-    app = PostTracerApp()
+    app = make_app()
     async with app.run_test(size=SIZE) as pilot:
         await settle(pilot, app, CampaignsView)
         await pilot.press("slash")
@@ -137,7 +147,7 @@ async def test_number_keys_do_not_navigate_while_typing():
 
 
 async def test_drill_down_and_back():
-    app = PostTracerApp()
+    app = make_app()
     async with app.run_test(size=SIZE) as pilot:
         await settle(pilot, app, CampaignsView)
         await pilot.press("enter")
@@ -151,7 +161,7 @@ async def test_drill_down_and_back():
 
 
 async def test_palette_edit_applies_live_and_persists():
-    app = PostTracerApp()
+    app = make_app()
     async with app.run_test(size=SIZE) as pilot:
         await settle(pilot, app, CampaignsView)
         app.action_edit_palette()
@@ -169,7 +179,7 @@ async def test_palette_edit_applies_live_and_persists():
 
 
 async def test_switch_palette_via_picker():
-    app = PostTracerApp()
+    app = make_app()
     async with app.run_test(size=SIZE) as pilot:
         await settle(pilot, app, CampaignsView)
         app.action_pick_palette()
@@ -183,7 +193,7 @@ async def test_switch_palette_via_picker():
 
 
 async def test_palette_picker_cancel_restores_original():
-    app = PostTracerApp()
+    app = make_app()
     async with app.run_test(size=SIZE) as pilot:
         await settle(pilot, app, CampaignsView)
         app.action_pick_palette()
@@ -196,25 +206,25 @@ async def test_palette_picker_cancel_restores_original():
 
 
 async def test_create_campaign_via_form():
-    app = PostTracerApp()
+    app = make_app()
     async with app.run_test(size=SIZE) as pilot:
         await settle(pilot, app, CampaignsView)
-        before = len(app.data.campaigns())
+        before = len(await app.data.campaigns())
         await pilot.press("n")
         await pilot.pause()
         await pilot.press(*"Launch", "enter", "enter")
         for _ in range(10):
             await pilot.pause(0.02)
-        assert len(app.data.campaigns()) == before + 1
+        assert len(await app.data.campaigns()) == before + 1
 
 
 async def test_post_detail_plots_views_over_time():
     from post_tracer_ui.widgets.charts import ViewsChart
 
-    app = PostTracerApp()
+    app = make_app()
     async with app.run_test(size=(120, 40)) as pilot:
         await settle(pilot, app, CampaignsView)
-        post = next(p for p in app.data.posts() if len(p.timeline) > 20)
+        post = next(p for p in await app.data.posts() if len(p.timeline) > 20)
         app.open_post(post.id)
         await settle(pilot, app, PostDetailView)
         chart = app.view.query_one(ViewsChart)
@@ -227,7 +237,7 @@ async def test_post_detail_plots_views_over_time():
 
 
 async def test_app_lands_on_campaigns_without_dashboard():
-    app = PostTracerApp()
+    app = make_app()
     async with app.run_test(size=SIZE) as pilot:
         await settle(pilot, app, CampaignsView)
         ids = {c.id for c in app.collect_commands()}
@@ -241,12 +251,12 @@ async def test_app_lands_on_campaigns_without_dashboard():
 async def test_chart_uses_chart_tokens_and_legend_toggles():
     from post_tracer_ui.widgets.charts import ViewsChart
 
-    app = PostTracerApp()
+    app = make_app()
     async with app.run_test(size=(120, 40)) as pilot:
         await settle(pilot, app, CampaignsView)
         app.set_palette_color("chart-line", "#00ff88")
         app.set_palette_color("chart-axis", "#ff0044")
-        post = next(p for p in app.data.posts() if len(p.timeline) > 20)
+        post = next(p for p in await app.data.posts() if len(p.timeline) > 20)
         app.open_post(post.id)
         await settle(pilot, app, PostDetailView)
         for _ in range(10):
@@ -264,10 +274,75 @@ async def test_chart_uses_chart_tokens_and_legend_toggles():
 
 
 async def test_edit_chart_colours_command_selects_chart_token():
-    app = PostTracerApp()
+    app = make_app()
     async with app.run_test(size=SIZE) as pilot:
         await settle(pilot, app, CampaignsView)
         next(c for c in app.collect_commands() if c.id == "appearance.chart_colours").run()
         await settle(pilot, app, PaletteEditorView)
         await pilot.pause(0.1)
         assert app.view.token == "chart-line"
+
+
+# -- API integration ----------------------------------------------------------
+import httpx2  # noqa: E402
+
+from post_tracer_ui.api import DEFAULT_BASE_URL, ApiDataSource  # noqa: E402
+from post_tracer_ui.views.settings import SettingsView  # noqa: E402
+
+
+def refusing_api() -> ApiDataSource:
+    def refuse(request):
+        raise httpx2.ConnectError("refused", request=request)
+
+    return ApiDataSource("http://api.test", transport=httpx2.MockTransport(refuse))
+
+
+async def test_base_url_input_shows_placeholder_when_empty():
+    app = make_app()
+    async with app.run_test(size=SIZE) as pilot:
+        await settle(pilot, app, CampaignsView)
+        await pilot.press("3")
+        await settle(pilot, app, SettingsView)
+        field = app.view.query_one("#base-url", Input)
+        assert field.value == ""
+        assert field.placeholder == DEFAULT_BASE_URL
+
+
+async def test_base_url_input_shows_current_value_and_saves(isolated_config):
+    settings = Settings.load()
+    settings.api_base_url = "http://10.0.0.5:9000"
+    settings.save()
+    app = make_app()
+    async with app.run_test(size=SIZE) as pilot:
+        await settle(pilot, app, CampaignsView)
+        await pilot.press("3")
+        await settle(pilot, app, SettingsView)
+        field = app.view.query_one("#base-url", Input)
+        assert field.value == "http://10.0.0.5:9000"
+        field.focus()
+        field.value = "not a url"
+        await pilot.press("enter")
+        await pilot.pause()
+        assert field.has_class("-invalid")
+        assert Settings.load().api_base_url == "http://10.0.0.5:9000"  # rejected
+        field.value = "https://tracer.example.com"
+        await pilot.press("enter")
+        await pilot.pause()
+    assert Settings.load().api_base_url == "https://tracer.example.com"
+
+
+async def test_unreachable_api_shows_error_state_and_offline_chip():
+    app = PostTracerApp(refusing_api())
+    async with app.run_test(size=SIZE) as pilot:
+        await settle(pilot, app, CampaignsView)
+        assert app.view.error and "Can't reach the API" in app.view.error
+        assert app.connection[0] is False
+        source = str(app.query_one("#source").render())
+        assert "offline" in source
+
+
+async def test_cli_base_url_overrides_settings_without_saving(isolated_config):
+    app = PostTracerApp(base_url="http://override.test:1234")
+    assert app.base_url == "http://override.test:1234"
+    assert app.data.label == "override.test:1234"
+    assert Settings.load().api_base_url == ""
