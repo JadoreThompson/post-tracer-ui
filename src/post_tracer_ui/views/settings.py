@@ -4,9 +4,12 @@ from rich.table import Table as RichTable
 from rich.text import Text
 from textual.app import ComposeResult
 from textual.binding import Binding
-from textual.widgets import OptionList, Static
+from textual import on
+from textual.validation import Function
+from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 
+from ..api import DEFAULT_BASE_URL, validate_base_url
 from ..commands import Command
 from ..widgets.chips import ICONS
 from ..widgets.common import SectionTitle
@@ -30,6 +33,19 @@ class SettingsView(View):
     SettingsView OptionList > .option-list--option { padding: 0 1; }
     SettingsView OptionList > .option-list--option-highlighted { background: $primary 22%; color: $foreground; text-style: none; }
     SettingsView .path { color: $pt-muted; margin-top: 1; height: auto; }
+    SettingsView .field-label { margin-top: 1; height: 1; }
+    SettingsView #base-url {
+        border: none;
+        height: 1;
+        padding: 0 1;
+        margin-top: 1;
+        background: $surface;
+        width: 60;
+    }
+    SettingsView #base-url:focus { background: $primary 12%; }
+    SettingsView #base-url.-invalid { background: $error 20%; }
+    SettingsView #base-url > .input--placeholder { color: $pt-muted; }
+    SettingsView #api-status { height: auto; margin-top: 1; }
     """
 
     BINDINGS = [Binding("space", "activate", show=False)]
@@ -45,7 +61,20 @@ class SettingsView(View):
 
     def compose(self) -> ComposeResult:
         s = self.app.settings
-        yield SectionTitle("Settings")
+        yield SectionTitle("API")
+        yield Static(
+            Text.assemble(("Base URL", "bold"), ("  where the Post Tracer API is running", self.app.palette.hex("muted"))),
+            classes="field-label",
+        )
+        yield Input(
+            s.api_base_url,
+            placeholder=DEFAULT_BASE_URL,
+            id="base-url",
+            validators=[Function(lambda v: not v.strip() or validate_base_url(v.strip()) is None,
+                                 "Use an absolute http(s) URL")],
+        )
+        yield Static(self._api_status(), id="api-status")
+        yield SectionTitle("Appearance")
         olist = OptionList(id="settings")
         for key, label, help_text in self.ROWS:
             olist.add_option(Option(self._row(key, label, help_text), id=key))
@@ -61,7 +90,39 @@ class SettingsView(View):
         yield Static(paths, classes="path")
 
     def focus_default(self) -> None:
-        self.query_one("#settings").focus(scroll_visible=False)
+        if not isinstance(self.app.focused, Input):
+            self.query_one("#settings").focus(scroll_visible=False)
+
+    def _api_status(self) -> Text:
+        app, chips = self.app, self.chips
+        muted = app.palette.hex("muted")
+        if app.mock:
+            return chips.join(chips.pill("mock data", "warning"),
+                              Text("running with --mock; the base URL is saved for next time", style=muted))
+        ok, message = app.connection
+        state = (chips.pill("connected", "success", icon=ICONS["dot"]) if ok
+                 else chips.pill("unreachable", "error", icon=ICONS["dot"]) if ok is False
+                 else chips.pill("not checked", "muted", icon=ICONS["ring"]))
+        source = " (from --base-url for this run)" if app.base_url_overridden else ""
+        text = chips.join(state, Text(f"using {app.base_url}{source}", style=muted))
+        if ok is False and message:
+            text.append(f"\n{message}", style=muted)
+        text.append("\nenter", style=f"bold {app.palette.hex('primary')}")
+        text.append(" save and reconnect  ·  leave empty for the default", style=muted)
+        return text
+
+    @on(Input.Submitted, "#base-url")
+    def _url_submitted(self, event: Input.Submitted) -> None:
+        value = event.value.strip()
+        if value and (error := validate_base_url(value)):
+            self.app.notify(error, title="Base URL", severity="error")
+            return
+        self.app.set_base_url(value)
+        self.query_one("#settings").focus()
+
+    def refresh_api_status(self) -> None:
+        if status := self.query("#api-status"):
+            status.first().update(self._api_status())
 
     def _value(self, key: str) -> Text:
         s, chips = self.app.settings, self.chips
@@ -94,7 +155,7 @@ class SettingsView(View):
         return Text("\n").join([line1, line2, line3])
 
     def hints(self):
-        return [("enter", "change"), ("↑↓", "move")]
+        return [("enter", "change / save"), ("tab", "next field"), ("↑↓", "move")]
 
     def commands(self) -> list[Command]:
         return []

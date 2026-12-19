@@ -21,6 +21,8 @@ def config_dir() -> Path:
 @dataclass
 class Settings:
     palette: str = "midnight"
+    # Empty means "use the default" (shown as the input's placeholder).
+    api_base_url: str = ""
     show_scrollbars: bool = False
     pill_caps: str = "none"
     badge_variant: str = "soft"
