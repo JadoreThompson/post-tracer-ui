@@ -4,12 +4,13 @@ from rich.text import Text
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
-from textual.widgets import Sparkline, Static
+from textual.widgets import Static
 
 from ..commands import Command
 from ..format import ago, compact, signed, stamp
 from ..models import Metrics, Platform, PostStatus, Window
 from ..screens.select import SelectOption, SelectDialog
+from ..widgets.charts import ViewsChart
 from ..widgets.common import SectionTitle, StatCard, Table
 from .base import View
 from .dashboard import posts_table
@@ -154,9 +155,6 @@ class PostDetailView(View):
     PostDetailView #url { height: 1; color: $pt-muted; }
     PostDetailView .cards { height: 5; margin-top: 1; }
     PostDetailView .windows { height: auto; margin-top: 1; }
-    PostDetailView Sparkline { height: 4; margin-top: 1; }
-    PostDetailView Sparkline > .sparkline--max-color { color: $primary; }
-    PostDetailView Sparkline > .sparkline--min-color { color: $primary 30%; }
     """
 
     BINDINGS = [
@@ -208,7 +206,7 @@ class PostDetailView(View):
             yield WindowCard(p.window_48h, 48)
         yield SectionTitle("Views over time", chips.count(len(timeline), "muted"))
         if timeline:
-            yield Sparkline([s.metrics.views for s in timeline], summary_function=max)
+            yield ViewsChart(p, id="views-chart")
         else:
             yield Static("No snapshots captured yet.", classes="empty")
         yield SectionTitle("Snapshots")

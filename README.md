@@ -29,7 +29,9 @@ category matches.
 | `esc`          | Back / close dialog                         |
 | `?`            | Keybindings                                 |
 
-Each view shows its own keys in the status bar.
+Each view shows its own keys in the status bar. On a post, the views-over-time
+line graph (textual-plot) marks the 24h and 48h windows; tab into it to zoom
+(`+`/`-`) and pan (arrow keys), `r` resets.
 
 ## Layout
 

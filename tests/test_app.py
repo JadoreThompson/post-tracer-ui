@@ -211,3 +211,21 @@ async def test_create_campaign_via_form():
         for _ in range(10):
             await pilot.pause(0.02)
         assert len(app.data.campaigns()) == before + 1
+
+
+async def test_post_detail_plots_views_over_time():
+    from post_tracer_ui.widgets.charts import ViewsChart
+
+    app = PostTracerApp()
+    async with app.run_test(size=(120, 40)) as pilot:
+        await settle(pilot, app, DashboardView)
+        post = next(p for p in app.data.posts() if len(p.timeline) > 20)
+        app.open_post(post.id)
+        await settle(pilot, app, PostDetailView)
+        chart = app.view.query_one(ViewsChart)
+        for _ in range(10):
+            await pilot.pause(0.02)
+        (line,) = chart._datasets
+        assert list(line.y) == [s.metrics.views for s in post.timeline]
+        assert line.x[0] > 0  # seconds since upload
+        assert [v.x for v in chart._v_lines] == [24 * 3600, 48 * 3600]
