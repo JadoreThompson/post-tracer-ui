@@ -1,0 +1,197 @@
+from __future__ import annotations
+
+from collections import Counter
+
+from rich.text import Text
+from textual import on
+from textual.app import ComposeResult
+from textual.binding import Binding
+from textual.containers import Horizontal
+from textual.widgets import Input, Static
+
+from ..commands import Command
+from ..format import ago, compact
+from ..models import PostStatus
+from ..widgets.chips import STATUS_TONE
+from ..widgets.common import SectionTitle, StatCard, Table
+from .base import View
+from .dashboard import metric_cards, posts_table
+
+
+class CampaignsView(View):
+    title = "Campaigns"
+
+    DEFAULT_CSS = """
+    CampaignsView #search {
+        margin-top: 1;
+        border: none;
+        height: 1;
+        padding: 0 1;
+        background: $surface;
+    }
+    CampaignsView #search:focus { background: $primary 12%; }
+    """
+
+    BINDINGS = [
+        Binding("n", "new", "New campaign", show=False),
+        Binding("e", "edit", "Edit", show=False),
+        Binding("d", "delete", "Delete", show=False),
+        Binding("slash", "search", "Search", show=False),
+    ]
+
+    def __init__(self, query: str = "") -> None:
+        super().__init__()
+        self.query_text = query
+
+    def compose(self) -> ComposeResult:
+        campaigns = self.data.campaigns(self.query_text or None)
+        yield SectionTitle("Campaigns", self.chips.count(len(campaigns), "muted"))
+        yield Input(self.query_text, placeholder="/  filter by name", id="search")
+        table = Table(id="campaigns")
+        table.add_columns("Name", "Posts", "Health", "Views", "24h views", "Created")
+        for c in campaigns:
+            posts = self.data.posts(campaign_id=c.id)
+            counts = Counter(p.status for p in posts)
+            health = Text(" ").join(
+                self.chips.pill(str(counts[s]), STATUS_TONE[s], icon="●") for s in PostStatus if counts[s]
+            ) or Text("—", style="dim")
+            views = sum(p.latest.views for p in posts if p.latest)
+            v24 = sum(p.window_24h.metrics.views for p in posts if p.window_24h and p.window_24h.metrics)
+            table.add_row(
+                Text(c.name, style="bold"),
+                self.chips.count(len(posts), "info"),
+                health,
+                Text(compact(views), justify="right"),
+                Text(compact(v24), justify="right"),
+                Text(ago(c.created_at), style="dim"),
+                key=c.id,
+            )
+        if not campaigns:
+            yield Static("No campaigns match. Press n to create one.", classes="empty")
+        yield table
+
+    def hints(self):
+        return [("enter", "open"), ("n", "new"), ("e", "edit"), ("d", "delete"), ("/", "filter")]
+
+    def selected_id(self) -> str | None:
+        table = self.query_one("#campaigns", Table)
+        if not table.row_count:
+            return None
+        return table.coordinate_to_cell_key(table.cursor_coordinate).row_key.value
+
+    def commands(self) -> list[Command]:
+        cmds = [Command("campaign.new", "New campaign", "Campaign", self.action_new, "n")]
+        if self.selected_id():
+            cmds += [
+                Command("campaign.open", "Open campaign", "Campaign", lambda: self.app.open_campaign(self.selected_id()), "enter"),
+                Command("campaign.edit", "Edit campaign", "Campaign", self.action_edit, "e"),
+                Command("campaign.delete", "Delete campaign", "Campaign", self.action_delete, "d"),
+            ]
+        cmds.append(Command("campaign.search", "Filter campaigns by name", "Filter", self.action_search, "/"))
+        return cmds
+
+    @on(Input.Changed, "#search")
+    async def _search(self, event: Input.Changed) -> None:
+        if event.value != self.query_text:
+            self.query_text = event.value
+            await self.recompose()
+            search = self.query_one("#search", Input)
+            search.focus()
+            search.cursor_position = len(self.query_text)
+
+    @on(Input.Submitted, "#search")
+    def _search_done(self) -> None:
+        self.query_one("#campaigns").focus()
+
+    def action_search(self) -> None:
+        self.query_one("#search").focus()
+
+    def on_data_table_row_selected(self, event: Table.RowSelected) -> None:
+        self.app.open_campaign(event.row_key.value)
+
+    def action_new(self) -> None:
+        self.app.new_campaign()
+
+    def action_edit(self) -> None:
+        if cid := self.selected_id():
+            self.app.edit_campaign(cid)
+
+    def action_delete(self) -> None:
+        if cid := self.selected_id():
+            self.app.delete_campaign(cid)
+
+
+class CampaignDetailView(View):
+    title = "Campaign"
+
+    DEFAULT_CSS = """
+    CampaignDetailView .cards { height: 5; margin-top: 1; }
+    CampaignDetailView #name { text-style: bold; margin-top: 1; height: 1; }
+    """
+
+    BINDINGS = [
+        Binding("a", "add_post", "Add post", show=False),
+        Binding("e", "edit", "Edit", show=False),
+        Binding("d", "delete", "Delete", show=False),
+    ]
+
+    def __init__(self, campaign_id: str) -> None:
+        super().__init__()
+        self.campaign_id = campaign_id
+
+    @property
+    def campaign(self):
+        return self.data.campaign(self.campaign_id)
+
+    def crumbs(self) -> list[str]:
+        c = self.campaign
+        return ["Campaigns", c.name if c else "?"]
+
+    def compose(self) -> ComposeResult:
+        c = self.campaign
+        if c is None:
+            yield Static("Campaign no longer exists.", classes="empty")
+            return
+        dash = self.data.dashboard(c.id)
+        meta = self.chips.join(
+            self.chips.badge("campaign", "primary"),
+            Text(c.name, style="bold"),
+            Text("  created " + ago(c.created_at), style="dim"),
+        )
+        yield Static(meta, id="name")
+        yield Static(c.description or "No description.", classes="muted lead")
+        with Horizontal(classes="cards"):
+            yield from metric_cards(self.chips, dash)
+        yield SectionTitle("Posts", self.chips.count(dash.total_posts, "muted"))
+        table = Table(id="posts")
+        posts_table(self, table, self.data.posts(campaign_id=c.id), show_campaign=False)
+        yield table
+        if not dash.total_posts:
+            yield Static("No posts yet. Press a to add one.", classes="empty")
+
+    def hints(self):
+        return [("enter", "open post"), ("a", "add post"), ("e", "edit"), ("d", "delete"), ("esc", "back")]
+
+    def commands(self) -> list[Command]:
+        return [
+            Command("post.add", "Add post to campaign", "Campaign", self.action_add_post, "a"),
+            Command("campaign.edit", "Edit campaign", "Campaign", self.action_edit, "e"),
+            Command("campaign.delete", "Delete campaign", "Campaign", self.action_delete, "d"),
+            Command("campaign.posts", "Show in posts list", "Campaign",
+                    lambda: self.app.show_posts(campaign_id=self.campaign_id)),
+        ]
+
+    def on_data_table_row_selected(self, event: Table.RowSelected) -> None:
+        self.app.open_post(event.row_key.value)
+
+    def action_add_post(self) -> None:
+        self.app.add_post(self.campaign_id)
+
+    def action_edit(self) -> None:
+        self.app.edit_campaign(self.campaign_id)
+
+    def action_delete(self) -> None:
+        self.app.delete_campaign(self.campaign_id)
+
+
+__all__ = ["CampaignsView", "CampaignDetailView", "StatCard"]
