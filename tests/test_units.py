@@ -79,13 +79,34 @@ def test_palette_overrides_and_user_files(isolated_config):
     assert palettes["midnight"].hex("primary") == "#7AA2FF"  # invalid override ignored
 
 
-def test_chips_render_labels_and_colours():
+def test_chips_share_one_geometry():
+    """Badges, pills and keycaps all pad one cell each side on a full background."""
     palette = load_palettes()["midnight"]
-    chips = Chips(palette, caps="half", variant="soft")
-    pill = chips.status(PostStatus.NOT_FOUND)
-    assert "Not found" in pill.plain
-    assert pill.plain.startswith("▐") and pill.plain.endswith("▌")
+    chips = Chips(palette)
+    samples = [
+        chips.status(PostStatus.NOT_FOUND),
+        chips.platform(Platform.TIKTOK),
+        chips.badge("24h"),
+        chips.keycap("ctrl+p"),
+        chips.delta(1200, str),
+        chips.delta(0, str),
+    ]
+    for chip in samples:
+        assert chip.plain.startswith(" ") and chip.plain.endswith(" ")
+        assert not chip.plain.startswith("  ") and not chip.plain.endswith("  ")
+        bg = chip.style.bgcolor if chip.style else None
+        assert bg is not None or all(span.style.bgcolor for span in chip.spans)
+    assert chips.status(PostStatus.ACTIVE).plain == " ● Active "
     assert chips.badge("24h").plain == " 24H "
-    assert Chips(palette, caps="none").platform(Platform.TIKTOK).plain == " TikTok "
+    assert chips.join(chips.badge("a"), chips.badge("b")).plain == " A   B "
+
+
+def test_round_caps_wrap_label():
+    chips = Chips(load_palettes()["midnight"], caps="round")
+    assert chips.platform(Platform.TIKTOK).plain == "\ue0b6TikTok\ue0b4"
+
+
+def test_solid_badge_uses_tone_background():
+    palette = load_palettes()["midnight"]
     solid = Chips(palette, variant="solid").badge("x", "error")
     assert solid.style.bgcolor.triplet.hex.lower() == palette.hex("error").lower()

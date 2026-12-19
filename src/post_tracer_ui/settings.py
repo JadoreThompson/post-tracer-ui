@@ -9,7 +9,7 @@ from pathlib import Path
 
 from platformdirs import user_config_dir
 
-PILL_CAPS = ("half", "round", "none")
+PILL_CAPS = ("none", "round")
 BADGE_VARIANTS = ("soft", "solid")
 
 
@@ -22,7 +22,7 @@ def config_dir() -> Path:
 class Settings:
     palette: str = "midnight"
     show_scrollbars: bool = False
-    pill_caps: str = "half"
+    pill_caps: str = "none"
     badge_variant: str = "soft"
     # Per-palette colour overrides: {palette_name: {token: "#rrggbb"}}
     overrides: dict[str, dict[str, str]] = field(default_factory=dict)
@@ -43,7 +43,7 @@ class Settings:
             if key in known:
                 setattr(settings, key, value)
         if settings.pill_caps not in PILL_CAPS:
-            settings.pill_caps = "half"
+            settings.pill_caps = "none"
         if settings.badge_variant not in BADGE_VARIANTS:
             settings.badge_variant = "soft"
         return settings

@@ -8,10 +8,13 @@ Both come in two variants, picked in settings:
   * ``soft``  – tinted background, coloured text (default).
   * ``solid`` – filled background, contrasting text.
 
-Pill end caps are configurable since rounded glyphs need a Nerd Font:
-  * ``half``  – half-block caps `▐ ▌` (works in every font).
-  * ``round`` – powerline rounded caps (Nerd Font required).
-  * ``none``  – plain padded label.
+Every chip has the same geometry: one cell of padding either side of the
+label on a full-cell background, so badges, pills and keycaps line up with
+each other and with text. Pills may optionally use rounded powerline caps
+(``round``, Nerd Font required); the default ``none`` works in any font.
+
+Icons are drawn from one glyph family (geometric shapes) and always sit
+before the label, separated by a single space.
 """
 
 from __future__ import annotations
@@ -24,9 +27,19 @@ from ..models import Platform, PostStatus
 from ..palette import Palette
 
 CAPS = {
-    "half": ("▐", "▌"),
-    "round": ("\ue0b6", "\ue0b4"),
     "none": ("", ""),
+    "round": ("\ue0b6", "\ue0b4"),
+}
+
+ICONS = {
+    "dot": "●",
+    "ring": "○",
+    "up": "▲",
+    "down": "▼",
+    "flat": "■",
+    "diamond": "◆",
+    "half": "◐",
+    "check": "✓",
 }
 
 STATUS_TONE = {
@@ -37,9 +50,9 @@ STATUS_TONE = {
 
 
 class Chips:
-    def __init__(self, palette: Palette, caps: str = "half", variant: str = "soft") -> None:
+    def __init__(self, palette: Palette, caps: str = "none", variant: str = "soft") -> None:
         self.palette = palette
-        self.caps = caps if caps in CAPS else "half"
+        self.caps = caps if caps in CAPS else "none"
         self.variant = variant
 
     # -- colour maths ------------------------------------------------------
@@ -80,7 +93,7 @@ class Chips:
 
     # -- domain helpers ----------------------------------------------------
     def status(self, status: PostStatus) -> Text:
-        return self.pill(status.label, STATUS_TONE[status], icon="●")
+        return self.pill(status.label, STATUS_TONE[status], icon=ICONS["dot"])
 
     def platform(self, platform: Platform) -> Text:
         return self.pill(platform.label, platform.value)
@@ -89,12 +102,13 @@ class Chips:
         if value is None:
             return self.badge("—", "muted")
         tone = "success" if value > 0 else "error" if value < 0 else "muted"
-        arrow = "▲" if value > 0 else "▼" if value < 0 else "•"
-        return self.pill(f"{arrow} {fmt(abs(value))}", tone)
+        arrow = ICONS["up"] if value > 0 else ICONS["down"] if value < 0 else ICONS["flat"]
+        return self.pill(fmt(abs(value)), tone, icon=arrow)
 
     def count(self, n: int, tone: str = "info") -> Text:
         return self.badge(str(n), tone)
 
     @staticmethod
-    def join(*parts: Text, sep: str = " ") -> Text:
+    def join(*parts: Text | None, sep: str = " ") -> Text:
+        """Chips separated by exactly one space (the house spacing)."""
         return Text(sep, end="").join(p for p in parts if p is not None)
