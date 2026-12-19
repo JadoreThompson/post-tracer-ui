@@ -12,6 +12,7 @@ from textual.widgets.option_list import Option
 from ..commands import Command
 from ..models import Platform, PostStatus
 from ..palette import TOKENS, is_color
+from ..widgets.chips import ICONS
 from ..widgets.common import SectionTitle
 from .base import View
 
@@ -66,8 +67,8 @@ class PaletteEditorView(View):
 
     def compose(self) -> ComposeResult:
         pal = self.app.palette
-        yield SectionTitle("Palette", self.chips.pill(pal.name, "primary", icon="◐"))
-        yield Static(Text(f"source: {pal.source}", style="dim"))
+        yield SectionTitle("Palette", self.chips.pill(pal.name, "primary", icon=ICONS["half"]))
+        yield Static(Text(f"source: {pal.source}", style=self.app.palette.hex("muted")))
         with Horizontal(id="editor"):
             olist = OptionList(id="tokens")
             group = None
@@ -103,7 +104,7 @@ class PaletteEditorView(View):
         grid.add_column(ratio=1)
         grid.add_column(justify="right")
         mark = Text(" •", style=f"bold {pal.hex('warning')}") if pal.is_overridden(token) else Text("")
-        grid.add_row(Text("    ", style=f"on {pal.hex(token)}"), Text(token) + mark, Text(pal.hex(token), style="dim"))
+        grid.add_row(Text("    ", style=f"on {pal.hex(token)}"), Text(token) + mark, Text(pal.hex(token), style=self.app.palette.hex("muted")))
         return grid
 
     def _refresh_rows(self) -> None:
@@ -130,10 +131,10 @@ class PaletteEditorView(View):
     def _render_preview(self) -> None:
         c = self.chips
         lines = [
-            Text(" ").join([c.status(s) for s in PostStatus]),
-            Text(" ").join([c.platform(p) for p in Platform]),
-            Text(" ").join([c.badge("24h", "primary"), c.badge("info", "info"), c.delta(1520, str),
-                            c.delta(-12, str), c.keycap("ctrl+p")]),
+            c.join(*(c.status(s) for s in PostStatus)),
+            c.join(*(c.platform(p) for p in Platform)),
+            c.join(c.badge("24h", "primary"), c.badge("info", "info"), c.delta(1520, str),
+                   c.delta(-12, str), c.keycap("ctrl+p")),
             Text.assemble(("Body text ", self.app.palette.hex("foreground")),
                           ("muted hint ", self.app.palette.hex("muted")),
                           ("accent heading", f"bold {self.app.palette.hex('accent')}")),
@@ -173,7 +174,7 @@ class PaletteEditorView(View):
         self._refresh_rows()
         self._show_token()
         self.query_one(SectionTitle).update(
-            Text("Palette  ", style="bold") + self.chips.pill(self.app.palette.name, "primary", icon="◐")
+            Text("Palette ") + self.chips.pill(self.app.palette.name, "primary", icon=ICONS["half"])
         )
 
     def hints(self):

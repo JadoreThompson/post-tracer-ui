@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from rich.table import Table as RichTable
 from rich.text import Text
 from textual.app import ComposeResult
 from textual.binding import Binding
@@ -11,7 +12,8 @@ from ..format import ago, compact, signed, stamp
 from ..models import Metrics, Platform, PostStatus, Window
 from ..screens.select import SelectOption, SelectDialog
 from ..widgets.charts import ViewsChart
-from ..widgets.common import SectionTitle, StatCard, Table
+from ..widgets.chips import ICONS, STATUS_TONE
+from ..widgets.common import SectionTitle, StatCard, Table, numeric
 from .base import View
 from .dashboard import posts_table
 
@@ -50,15 +52,16 @@ class PostsView(View):
         chips = self.chips
         parts: list[Text] = []
         if self.campaign_id and (c := self.data.campaign(self.campaign_id)):
-            parts.append(chips.pill(f"Campaign: {c.name}", "primary", icon="◆"))
+            parts.append(chips.pill(f"Campaign: {c.name}", "primary", icon=ICONS["diamond"]))
         if self.platform:
             parts.append(chips.pill(f"Platform: {self.platform.label}", self.platform.value))
         if self.status:
-            parts.append(chips.pill(f"Status: {self.status.label}", "success" if self.status is PostStatus.ACTIVE else "warning" if self.status is PostStatus.NOT_FOUND else "error"))
-        text = Text("Filters  ", style="dim")
+            parts.append(chips.pill(f"Status: {self.status.label}", STATUS_TONE[self.status], icon=ICONS["dot"]))
+        muted = self.app.palette.hex("muted")
+        text = Text("Filters ", style=muted)
         if not parts:
-            return text + Text("none — press p, s or c to filter", style="dim italic")
-        return text + Text(" ").join(parts) + Text("   x clear", style="dim")
+            return text + Text("none · press p, s or c to filter", style=muted)
+        return text + chips.join(*parts) + Text(" · x to clear", style=muted)
 
     def hints(self):
         return [("enter", "open"), ("a", "add"), ("p", "platform"), ("s", "status"), ("c", "campaign"), ("x", "clear")]
@@ -116,11 +119,13 @@ class PostsView(View):
 
 
 class WindowCard(Vertical):
+    """24h / 48h analytics window: status chips, timing, then aligned metrics."""
+
     DEFAULT_CSS = """
-    WindowCard { width: 1fr; height: auto; background: $surface; padding: 0 1 1 1; margin-right: 1; }
+    WindowCard { width: 1fr; height: auto; background: $surface; padding: 1 2; margin-right: 1; }
     WindowCard:last-of-type { margin-right: 0; }
-    WindowCard .head { height: 1; margin-top: 1; }
-    WindowCard .line { height: 1; }
+    WindowCard .head { height: 1; }
+    WindowCard .body { height: auto; margin-top: 1; }
     """
 
     def __init__(self, window: Window | None, hours: int) -> None:
@@ -130,21 +135,34 @@ class WindowCard(Vertical):
     def compose(self) -> ComposeResult:
         chips, w = self.app.chips, self.window
         sampled = w is not None and w.metrics is not None
-        head = chips.join(
+        parts = [
             chips.badge(f"{self.hours}h window", "primary"),
-            chips.pill("sampled", "success", icon="✓") if sampled else chips.pill("pending", "warning", icon="…"),
-        )
+            chips.pill("sampled", "success", icon=ICONS["check"]) if sampled
+            else chips.pill("pending", "warning", icon=ICONS["ring"]),
+        ]
         if sampled and w.error_hours is not None:
-            tone = "success" if abs(w.error_hours) <= 1 else "warning" if abs(w.error_hours) <= 3 else "error"
-            head = chips.join(head, chips.pill(f"±{abs(w.error_hours):g}h", tone))
-        yield Static(head, classes="head")
-        yield Static(Text(f"target   {stamp(w.target_at) if w else '—'}", style="dim"), classes="line")
-        yield Static(Text(f"sampled  {stamp(w.sampled_at) if w else '—'}", style="dim"), classes="line")
+            err = abs(w.error_hours)
+            tone = "success" if err <= 1 else "warning" if err <= 3 else "error"
+            parts.append(chips.pill(f"±{err:g}h", tone))
+        yield Static(chips.join(*parts), classes="head")
+        yield Static(self._body(), classes="body")
+
+    def _body(self) -> RichTable:
+        chips, w = self.app.chips, self.window
+        sampled = w is not None and w.metrics is not None
+        muted = chips.palette.hex("muted")
+        grid = RichTable.grid(padding=(0, 2))
+        grid.add_column(width=9, no_wrap=True)          # label
+        grid.add_column(justify="right", no_wrap=True)  # value
+        grid.add_column(no_wrap=True)                   # delta chip
+        grid.add_row(Text("target", style=muted), Text(stamp(w.target_at) if w else "—"), "")
+        grid.add_row(Text("sampled", style=muted), Text(stamp(w.sampled_at) if w else "—"), "")
+        grid.add_row("", "", "")
         for field in Metrics.FIELDS:
             value = getattr(w.metrics, field) if sampled else None
             delta = getattr(w.delta, field) if sampled and w.delta else None
-            line = Text(f"{field:<9}", style="dim") + Text(f"{compact(value):>8}  ")
-            yield Static(line + chips.delta(delta, compact), classes="line")
+            grid.add_row(Text(field, style=muted), Text(compact(value), style="bold"), chips.delta(delta, compact))
+        return grid
 
 
 class PostDetailView(View):
@@ -153,7 +171,7 @@ class PostDetailView(View):
     DEFAULT_CSS = """
     PostDetailView #meta { height: 1; margin-top: 1; }
     PostDetailView #url { height: 1; color: $pt-muted; }
-    PostDetailView .cards { height: 5; margin-top: 1; }
+    PostDetailView .cards { height: auto; margin-top: 1; }
     PostDetailView .windows { height: auto; margin-top: 1; }
     """
 
@@ -187,8 +205,8 @@ class PostDetailView(View):
             chips.join(
                 chips.platform(p.platform),
                 chips.status(p.status),
-                chips.pill(campaign.name if campaign else "—", "primary", icon="◆"),
-                Text(f"  uploaded {ago(p.uploaded_at)} · {stamp(p.uploaded_at)}", style="dim"),
+                chips.pill(campaign.name if campaign else "—", "primary", icon=ICONS["diamond"]),
+                Text(f" uploaded {ago(p.uploaded_at)} · {stamp(p.uploaded_at)}", style=chips.palette.hex("muted")),
             ),
             id="meta",
         )
@@ -199,8 +217,8 @@ class PostDetailView(View):
             for field in Metrics.FIELDS:
                 value = getattr(latest, field) if latest else None
                 change = getattr(latest, field) - getattr(prev, field) if latest and prev else None
-                sub = chips.delta(change, compact) + Text(" last poll", style="dim") if change is not None else Text("no samples", style="dim")
-                yield StatCard(field, compact(value), sub)
+                rows = [("last poll", chips.delta(change, compact))] if change is not None else [("last poll", "—")]
+                yield StatCard(field, compact(value), rows)
         with Horizontal(classes="windows"):
             yield WindowCard(p.window_24h, 24)
             yield WindowCard(p.window_48h, 48)
@@ -211,7 +229,11 @@ class PostDetailView(View):
             yield Static("No snapshots captured yet.", classes="empty")
         yield SectionTitle("Snapshots")
         table = Table(id="timeline")
-        table.add_columns("Captured", "Views", "Δ views", "Likes", "Comments", "Shares", "Saves")
+        table.add_columns(
+            "Captured", numeric("Views"), numeric("Δ views"), numeric("Likes"),
+            numeric("Comments"), numeric("Shares"), numeric("Saves"),
+        )
+        muted = self.app.palette.hex("muted")
         rows = list(reversed(timeline))
         success = self.app.palette.hex("success")
         for i, snap in enumerate(rows):
@@ -219,9 +241,9 @@ class PostDetailView(View):
             older = rows[i + 1].metrics.views if i + 1 < len(rows) else None
             d = m.views - older if older is not None else None
             table.add_row(
-                Text(stamp(snap.captured_at), style="dim"),
+                Text(stamp(snap.captured_at), style=muted),
                 Text(compact(m.views), justify="right"),
-                Text(signed(d), style=success if d else "dim", justify="right"),
+                Text(signed(d), style=success if d else muted, justify="right"),
                 *(Text(compact(getattr(m, f)), justify="right") for f in Metrics.FIELDS[1:]),
             )
         yield table

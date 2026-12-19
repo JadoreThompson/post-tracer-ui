@@ -8,6 +8,7 @@ from textual.widgets import OptionList, Static
 from textual.widgets.option_list import Option
 
 from ..commands import Command
+from ..widgets.chips import ICONS
 from ..widgets.common import SectionTitle
 from .base import View
 
@@ -37,7 +38,7 @@ class SettingsView(View):
         ("palette", "Colour palette", "Base palette for the whole UI"),
         ("edit_palette", "Edit palette colours", "Adjust any colour token live"),
         ("show_scrollbars", "Show scrollbars", "Scrolling always works with pgup/pgdn"),
-        ("pill_caps", "Pill end caps", "half works everywhere, round needs a Nerd Font"),
+        ("pill_caps", "Pill end caps", "none works everywhere, round needs a Nerd Font"),
         ("badge_variant", "Badge style", "soft tinted or solid filled badges and pills"),
     ]
 
@@ -50,11 +51,13 @@ class SettingsView(View):
         yield olist
         yield SectionTitle("Preview")
         yield Static(self._preview(), id="preview")
-        yield Static(
-            Text.assemble(("Settings file  ", "dim"), str(s.path), ("\nPalettes dir   ", "dim"),
-                          str(self.app.palette_dir)),
-            classes="path",
-        )
+        muted = self.app.palette.hex("muted")
+        paths = RichTable.grid(padding=(0, 2))
+        paths.add_column(width=14, no_wrap=True)
+        paths.add_column()
+        paths.add_row(Text("Settings file", style=muted), str(s.path))
+        paths.add_row(Text("Palettes dir", style=muted), str(self.app.palette_dir))
+        yield Static(paths, classes="path")
 
     def focus_default(self) -> None:
         self.query_one("#settings").focus(scroll_visible=False)
@@ -62,12 +65,12 @@ class SettingsView(View):
     def _value(self, key: str) -> Text:
         s, chips = self.app.settings, self.chips
         if key == "palette":
-            return chips.pill(s.palette, "primary", icon="◐")
+            return chips.pill(s.palette, "primary", icon=ICONS["half"])
         if key == "edit_palette":
             n = len(s.overrides.get(s.palette, {}))
-            return chips.pill(f"{n} override{'s' * (n != 1)}", "info") if n else Text("→", style="dim")
+            return chips.pill(f"{n} override{'s' * (n != 1)}", "info") if n else chips.pill("none", "muted")
         if key == "show_scrollbars":
-            return chips.pill("On", "success", icon="●") if s.show_scrollbars else chips.pill("Off", "muted", icon="○")
+            return chips.pill("On", "success", icon=ICONS["dot"]) if s.show_scrollbars else chips.pill("Off", "muted", icon=ICONS["ring"])
         return chips.pill(getattr(s, key), "info")
 
     def _row(self, key: str, label: str, help_text: str) -> RichTable:
@@ -75,17 +78,17 @@ class SettingsView(View):
         grid.add_column(width=24, no_wrap=True)
         grid.add_column(ratio=1, no_wrap=True, overflow="ellipsis")
         grid.add_column(justify="right", no_wrap=True)
-        grid.add_row(Text(label, style="bold"), Text(help_text, style="dim"), self._value(key))
+        grid.add_row(Text(label, style="bold"), Text(help_text, style=self.app.palette.hex("muted")), self._value(key))
         return grid
 
     def _preview(self) -> Text:
         from ..models import Platform, PostStatus
 
         c = self.chips
-        line1 = Text(" ").join([c.status(s) for s in PostStatus])
-        line2 = Text(" ").join([c.platform(p) for p in Platform])
-        line3 = Text(" ").join([c.badge("24h", "primary"), c.badge("new", "info"), c.badge("3", "muted"),
-                                c.delta(1200, str), c.delta(-40, str), c.keycap("ctrl+p")])
+        line1 = c.join(*(c.status(s) for s in PostStatus))
+        line2 = c.join(*(c.platform(p) for p in Platform))
+        line3 = c.join(c.badge("24h", "primary"), c.badge("new", "info"), c.badge("3", "muted"),
+                       c.delta(1200, str), c.delta(-40, str), c.keycap("ctrl+p"))
         return Text("\n").join([line1, line2, line3])
 
     def hints(self):

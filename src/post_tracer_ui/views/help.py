@@ -45,4 +45,4 @@ class HelpView(View):
         yield Static(self._table(PALETTE_KEYS), classes="lead")
         yield SectionTitle("In this view")
         yield Static(Text("Each view shows its own keys in the status bar, and lists them in the palette.",
-                          style="dim"), classes="lead")
+                          style=self.app.palette.hex("muted")), classes="lead")

@@ -12,8 +12,8 @@ from textual.widgets import Input, Static
 from ..commands import Command
 from ..format import ago, compact
 from ..models import PostStatus
-from ..widgets.chips import STATUS_TONE
-from ..widgets.common import SectionTitle, StatCard, Table
+from ..widgets.chips import ICONS, STATUS_TONE
+from ..widgets.common import SectionTitle, Table, numeric
 from .base import View
 from .dashboard import metric_cards, posts_table
 
@@ -48,22 +48,23 @@ class CampaignsView(View):
         yield SectionTitle("Campaigns", self.chips.count(len(campaigns), "muted"))
         yield Input(self.query_text, placeholder="/  filter by name", id="search")
         table = Table(id="campaigns")
-        table.add_columns("Name", "Posts", "Health", "Views", "24h views", "Created")
+        table.add_columns("Name", numeric("Posts"), "Health", numeric("Views"), numeric("24h views"), "Created")
+        muted = self.app.palette.hex("muted")
         for c in campaigns:
             posts = self.data.posts(campaign_id=c.id)
             counts = Counter(p.status for p in posts)
-            health = Text(" ").join(
-                self.chips.pill(str(counts[s]), STATUS_TONE[s], icon="●") for s in PostStatus if counts[s]
-            ) or Text("—", style="dim")
+            health = self.chips.join(
+                *(self.chips.pill(str(counts[s]), STATUS_TONE[s], icon=ICONS["dot"]) for s in PostStatus if counts[s])
+            ) or Text("—", style=muted)
             views = sum(p.latest.views for p in posts if p.latest)
             v24 = sum(p.window_24h.metrics.views for p in posts if p.window_24h and p.window_24h.metrics)
             table.add_row(
                 Text(c.name, style="bold"),
-                self.chips.count(len(posts), "info"),
+                Text(str(len(posts)), justify="right"),
                 health,
                 Text(compact(views), justify="right"),
                 Text(compact(v24), justify="right"),
-                Text(ago(c.created_at), style="dim"),
+                Text(ago(c.created_at), style=muted),
                 key=c.id,
             )
         if not campaigns:
@@ -125,8 +126,11 @@ class CampaignDetailView(View):
     title = "Campaign"
 
     DEFAULT_CSS = """
-    CampaignDetailView .cards { height: 5; margin-top: 1; }
-    CampaignDetailView #name { text-style: bold; margin-top: 1; height: 1; }
+    CampaignDetailView .cards { height: auto; margin-top: 1; }
+    CampaignDetailView #heading { height: 1; margin-top: 1; }
+    CampaignDetailView #name { width: 1fr; text-style: bold; color: $foreground; }
+    CampaignDetailView #meta { width: auto; }
+    CampaignDetailView #description { color: $pt-muted; height: auto; }
     """
 
     BINDINGS = [
@@ -153,13 +157,16 @@ class CampaignDetailView(View):
             yield Static("Campaign no longer exists.", classes="empty")
             return
         dash = self.data.dashboard(c.id)
-        meta = self.chips.join(
-            self.chips.badge("campaign", "primary"),
-            Text(c.name, style="bold"),
-            Text("  created " + ago(c.created_at), style="dim"),
-        )
-        yield Static(meta, id="name")
-        yield Static(c.description or "No description.", classes="muted lead")
+        with Horizontal(id="heading"):
+            yield Static(c.name, id="name")
+            yield Static(
+                self.chips.join(
+                    self.chips.pill(f"{dash.total_posts} posts", "info"),
+                    self.chips.pill(f"created {ago(c.created_at)}", "muted"),
+                ),
+                id="meta",
+            )
+        yield Static(c.description or "No description.", id="description")
         with Horizontal(classes="cards"):
             yield from metric_cards(self.chips, dash)
         yield SectionTitle("Posts", self.chips.count(dash.total_posts, "muted"))
@@ -193,5 +200,3 @@ class CampaignDetailView(View):
     def action_delete(self) -> None:
         self.app.delete_campaign(self.campaign_id)
 
-
-__all__ = ["CampaignsView", "CampaignDetailView", "StatCard"]
