@@ -25,7 +25,7 @@ category matches.
 | `ctrl+p`       | Command palette                             |
 | `ctrl+q`       | Quit (works everywhere, including dialogs)  |
 | `pgup` / `pgdn`| Scroll the current view / page lists        |
-| `1` `2` `3` `4`| Dashboard, Campaigns, Posts, Settings       |
+| `1` `2` `3`    | Campaigns, Posts, Settings                  |
 | `esc`          | Back / close dialog                         |
 | `?`            | Keybindings                                 |
 
@@ -37,7 +37,7 @@ line graph (textual-plot) marks the 24h and 48h windows; tab into it to zoom
 
 ```
 ◆ post tracer  Campaigns › Summer Launch                       MOCK DATA
- <view: dashboard · campaigns · campaign · posts · post · settings · palette>
+ <view: campaigns · campaign · posts · post · settings · palette>
 enter open  a add  esc back                       ctrl+p commands  ctrl+q quit
 ```
 

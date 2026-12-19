@@ -15,7 +15,7 @@ from ..widgets.charts import ViewsChart
 from ..widgets.chips import ICONS, STATUS_TONE
 from ..widgets.common import SectionTitle, StatCard, Table, numeric
 from .base import View
-from .dashboard import posts_table
+from .shared import posts_table
 
 
 class PostsView(View):

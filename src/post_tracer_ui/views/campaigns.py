@@ -15,7 +15,7 @@ from ..models import PostStatus
 from ..widgets.chips import ICONS, STATUS_TONE
 from ..widgets.common import SectionTitle, Table, numeric
 from .base import View
-from .dashboard import metric_cards, posts_table
+from .shared import metric_cards, posts_table
 
 
 class CampaignsView(View):

@@ -37,7 +37,6 @@ from .screens.select import SelectDialog, SelectOption
 from .settings import BADGE_VARIANTS, PILL_CAPS, Settings
 from .views.base import View
 from .views.campaigns import CampaignDetailView, CampaignsView
-from .views.dashboard import DashboardView
 from .views.help import HelpView
 from .views.palette_editor import PaletteEditorView
 from .views.posts import PostDetailView, PostsView
@@ -102,10 +101,9 @@ class PostTracerApp(App):
         Binding("pageup", "page(-1)", show=False),
         Binding("pagedown", "page(1)", show=False),
         Binding("escape", "back", show=False),
-        Binding("1", "goto('dashboard')", show=False),
-        Binding("2", "goto('campaigns')", show=False),
-        Binding("3", "goto('posts')", show=False),
-        Binding("4", "goto('settings')", show=False),
+        Binding("1", "goto('campaigns')", show=False),
+        Binding("2", "goto('posts')", show=False),
+        Binding("3", "goto('settings')", show=False),
         Binding("question_mark", "goto('help')", show=False),
     ]
 
@@ -185,7 +183,7 @@ class PostTracerApp(App):
     def on_mount(self) -> None:
         self.set_class(not self.settings.show_scrollbars, "-hide-scrollbars")
         self.apply_palette(self.palette, persist=False)
-        self.navigate(DashboardView, reset=True)
+        self.navigate(CampaignsView, reset=True)
 
     @property
     def view(self) -> View | None:
@@ -235,7 +233,6 @@ class PostTracerApp(App):
 
     def action_goto(self, name: str) -> None:
         views = {
-            "dashboard": DashboardView,
             "campaigns": CampaignsView,
             "posts": PostsView,
             "settings": SettingsView,
@@ -271,9 +268,8 @@ class PostTracerApp(App):
     # -- command palette -------------------------------------------------------
     def global_commands(self) -> list[Command]:
         return [
-            Command("nav.dashboard", "Dashboard", "Navigate", lambda: self.action_goto("dashboard"), "1"),
-            Command("nav.campaigns", "Campaigns", "Navigate", lambda: self.action_goto("campaigns"), "2"),
-            Command("nav.posts", "Posts", "Navigate", lambda: self.action_goto("posts"), "3"),
+            Command("nav.campaigns", "Campaigns", "Navigate", lambda: self.action_goto("campaigns"), "1"),
+            Command("nav.posts", "Posts", "Navigate", lambda: self.action_goto("posts"), "2"),
             Command("nav.back", "Back", "Navigate", self.action_back, "esc"),
             Command("campaign.new", "New campaign", "Campaign", self.new_campaign),
             Command("post.add", "Add post", "Post", lambda: self.add_post(None)),
@@ -288,7 +284,7 @@ class PostTracerApp(App):
                     lambda: self.cycle_setting("pill_caps"), description=self.settings.pill_caps),
             Command("appearance.variant", "Cycle badge style", "Appearance",
                     lambda: self.cycle_setting("badge_variant"), description=self.settings.badge_variant),
-            Command("system.settings", "Settings", "System", lambda: self.action_goto("settings"), "4"),
+            Command("system.settings", "Settings", "System", lambda: self.action_goto("settings"), "3"),
             Command("system.help", "Keybindings", "System", lambda: self.action_goto("help"), "?"),
             Command("system.quit", "Quit", "System", self.exit, "ctrl+q"),
         ]

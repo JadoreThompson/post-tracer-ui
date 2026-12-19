@@ -5,7 +5,6 @@ from post_tracer_ui.app import PostTracerApp
 from post_tracer_ui.screens.select import SelectDialog
 from post_tracer_ui.settings import Settings
 from post_tracer_ui.views.campaigns import CampaignDetailView, CampaignsView
-from post_tracer_ui.views.dashboard import DashboardView
 from post_tracer_ui.views.palette_editor import PaletteEditorView
 from post_tracer_ui.views.posts import PostDetailView, PostsView
 
@@ -32,7 +31,7 @@ def palette_rows(dialog: SelectDialog) -> list[str]:
 async def test_ctrl_q_quits():
     app = PostTracerApp()
     async with app.run_test(size=SIZE) as pilot:
-        await settle(pilot, app, DashboardView)
+        await settle(pilot, app, CampaignsView)
         await pilot.press("ctrl+q")
         await pilot.pause()
     assert app.return_code == 0 and not app.is_running
@@ -41,7 +40,7 @@ async def test_ctrl_q_quits():
 async def test_ctrl_q_quits_from_inside_dialog():
     app = PostTracerApp()
     async with app.run_test(size=SIZE) as pilot:
-        await settle(pilot, app, DashboardView)
+        await settle(pilot, app, CampaignsView)
         await pilot.press("ctrl+p")
         await pilot.pause()
         await pilot.press("ctrl+q")
@@ -52,7 +51,7 @@ async def test_ctrl_q_quits_from_inside_dialog():
 async def test_palette_lists_categories_and_runs_commands():
     app = PostTracerApp()
     async with app.run_test(size=SIZE) as pilot:
-        await settle(pilot, app, DashboardView)
+        await settle(pilot, app, CampaignsView)
         await pilot.press("ctrl+p")
         await pilot.pause()
         dialog = app.screen
@@ -63,17 +62,17 @@ async def test_palette_lists_categories_and_runs_commands():
         assert {"Navigate", "Appearance", "System"} <= set(headers)
         # Highlight starts on a real command, not a header.
         assert dialog.selected is not None
-        await pilot.press(*"campaigns")
+        await pilot.press(*"posts")
         await pilot.pause()
-        assert dialog.selected.title == "Campaigns"
+        assert dialog.selected.title == "Posts"
         await pilot.press("enter")
-        await settle(pilot, app, CampaignsView)
+        await settle(pilot, app, PostsView)
 
 
 async def test_palette_navigation_skips_headers_and_escape_closes():
     app = PostTracerApp()
     async with app.run_test(size=SIZE) as pilot:
-        await settle(pilot, app, DashboardView)
+        await settle(pilot, app, CampaignsView)
         await pilot.press("ctrl+p")
         await pilot.pause()
         dialog = app.screen
@@ -90,8 +89,8 @@ async def test_palette_navigation_skips_headers_and_escape_closes():
 async def test_view_commands_appear_in_palette():
     app = PostTracerApp()
     async with app.run_test(size=SIZE) as pilot:
-        await settle(pilot, app, DashboardView)
-        await pilot.press("3")
+        await settle(pilot, app, CampaignsView)
+        await pilot.press("2")
         await settle(pilot, app, PostsView)
         ids = {c.id for c in app.collect_commands()}
         assert {"filter.platform", "filter.status", "post.add"} <= ids
@@ -100,7 +99,9 @@ async def test_view_commands_appear_in_palette():
 async def test_pageup_pagedown_scroll_the_view():
     app = PostTracerApp()
     async with app.run_test(size=(120, 24)) as pilot:
-        await settle(pilot, app, DashboardView)
+        await settle(pilot, app, CampaignsView)
+        await pilot.press("2")
+        await settle(pilot, app, PostsView)
         view = app.view
         assert view.max_scroll_y > 0
         await pilot.press("pagedown")
@@ -114,7 +115,7 @@ async def test_pageup_pagedown_scroll_the_view():
 async def test_scrollbars_hidden_by_default_and_toggle_persists(isolated_config):
     app = PostTracerApp()
     async with app.run_test(size=SIZE) as pilot:
-        await settle(pilot, app, DashboardView)
+        await settle(pilot, app, CampaignsView)
         assert app.has_class("-hide-scrollbars")
         assert app.view.styles.scrollbar_size_vertical == 0
         app.action_toggle_scrollbars()
@@ -127,21 +128,17 @@ async def test_scrollbars_hidden_by_default_and_toggle_persists(isolated_config)
 async def test_number_keys_do_not_navigate_while_typing():
     app = PostTracerApp()
     async with app.run_test(size=SIZE) as pilot:
-        await settle(pilot, app, DashboardView)
-        await pilot.press("2")
         await settle(pilot, app, CampaignsView)
         await pilot.press("slash")
-        await pilot.press("3")
+        await pilot.press("2")
         await pilot.pause()
         assert isinstance(app.view, CampaignsView)
-        assert app.view.query_one("#search", Input).value == "3"
+        assert app.view.query_one("#search", Input).value == "2"
 
 
 async def test_drill_down_and_back():
     app = PostTracerApp()
     async with app.run_test(size=SIZE) as pilot:
-        await settle(pilot, app, DashboardView)
-        await pilot.press("2")
         await settle(pilot, app, CampaignsView)
         await pilot.press("enter")
         await settle(pilot, app, CampaignDetailView)
@@ -156,7 +153,7 @@ async def test_drill_down_and_back():
 async def test_palette_edit_applies_live_and_persists():
     app = PostTracerApp()
     async with app.run_test(size=SIZE) as pilot:
-        await settle(pilot, app, DashboardView)
+        await settle(pilot, app, CampaignsView)
         app.action_edit_palette()
         await settle(pilot, app, PaletteEditorView)
         await pilot.press("enter")  # edit highlighted token (primary)
@@ -174,7 +171,7 @@ async def test_palette_edit_applies_live_and_persists():
 async def test_switch_palette_via_picker():
     app = PostTracerApp()
     async with app.run_test(size=SIZE) as pilot:
-        await settle(pilot, app, DashboardView)
+        await settle(pilot, app, CampaignsView)
         app.action_pick_palette()
         await pilot.pause()
         await pilot.press(*"paper", "enter")
@@ -188,7 +185,7 @@ async def test_switch_palette_via_picker():
 async def test_palette_picker_cancel_restores_original():
     app = PostTracerApp()
     async with app.run_test(size=SIZE) as pilot:
-        await settle(pilot, app, DashboardView)
+        await settle(pilot, app, CampaignsView)
         app.action_pick_palette()
         await pilot.pause()
         await pilot.press("down")  # live preview of another palette
@@ -201,8 +198,6 @@ async def test_palette_picker_cancel_restores_original():
 async def test_create_campaign_via_form():
     app = PostTracerApp()
     async with app.run_test(size=SIZE) as pilot:
-        await settle(pilot, app, DashboardView)
-        await pilot.press("2")
         await settle(pilot, app, CampaignsView)
         before = len(app.data.campaigns())
         await pilot.press("n")
@@ -218,7 +213,7 @@ async def test_post_detail_plots_views_over_time():
 
     app = PostTracerApp()
     async with app.run_test(size=(120, 40)) as pilot:
-        await settle(pilot, app, DashboardView)
+        await settle(pilot, app, CampaignsView)
         post = next(p for p in app.data.posts() if len(p.timeline) > 20)
         app.open_post(post.id)
         await settle(pilot, app, PostDetailView)
@@ -229,3 +224,15 @@ async def test_post_detail_plots_views_over_time():
         assert list(line.y) == [s.metrics.views for s in post.timeline]
         assert line.x[0] > 0  # seconds since upload
         assert [v.x for v in chart._v_lines] == [24 * 3600, 48 * 3600]
+
+
+async def test_app_lands_on_campaigns_without_dashboard():
+    app = PostTracerApp()
+    async with app.run_test(size=SIZE) as pilot:
+        await settle(pilot, app, CampaignsView)
+        ids = {c.id for c in app.collect_commands()}
+        assert "nav.dashboard" not in ids
+        await pilot.press("3")
+        from post_tracer_ui.views.settings import SettingsView
+
+        await settle(pilot, app, SettingsView)

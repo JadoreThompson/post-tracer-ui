@@ -12,7 +12,7 @@ GLOBAL_KEYS = [
     ("ctrl+p", "Command palette"),
     ("ctrl+q", "Quit"),
     ("pgup / pgdn", "Scroll the current view"),
-    ("1 2 3 4", "Dashboard, Campaigns, Posts, Settings"),
+    ("1 2 3", "Campaigns, Posts, Settings"),
     ("esc", "Back / close dialog"),
     ("?", "This screen"),
     ("tab / shift+tab", "Move focus"),

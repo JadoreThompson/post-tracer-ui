@@ -11,7 +11,7 @@ Used for the command palette and for every picker (palettes, filters, ...).
     │   Edit campaign                            e │
     │                                              │
     │ Navigate                                     │
-    │   Dashboard                                1 │
+    │   Campaigns                                1 │
     │ ...                                          │
     │ ↑↓ move  enter select  pgup/pgdn page        │
     └──────────────────────────────────────────────┘
