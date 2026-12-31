@@ -1,0 +1,1406 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Post Tracer API",
+        "version": "0.1.0"
+    },
+    "paths": {
+        "/api/v1/campaigns/": {
+            "post": {
+                "tags": [
+                    "Campaigns"
+                ],
+                "summary": "Create Campaign",
+                "operationId": "create_campaign_api_v1_campaigns__post",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CampaignCreate"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CampaignResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "Campaigns"
+                ],
+                "summary": "List Campaigns",
+                "operationId": "list_campaigns_api_v1_campaigns__get",
+                "parameters": [
+                    {
+                        "name": "name",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 255
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Case-insensitive substring match on the campaign name.",
+                            "title": "Name"
+                        },
+                        "description": "Case-insensitive substring match on the campaign name."
+                    },
+                    {
+                        "name": "sort_by",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "$ref": "#/components/schemas/CampaignSortField",
+                            "default": "created_at"
+                        }
+                    },
+                    {
+                        "name": "sort_order",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "$ref": "#/components/schemas/SortOrder",
+                            "default": "desc"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "default": 1,
+                            "title": "Page"
+                        }
+                    },
+                    {
+                        "name": "size",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 100,
+                            "minimum": 1,
+                            "default": 50,
+                            "title": "Size"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedResponse_CampaignResponse_"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/campaigns/{id}": {
+            "get": {
+                "tags": [
+                    "Campaigns"
+                ],
+                "summary": "Get Campaign",
+                "operationId": "get_campaign_api_v1_campaigns__id__get",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid",
+                            "title": "Id"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CampaignResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "tags": [
+                    "Campaigns"
+                ],
+                "summary": "Update Campaign",
+                "operationId": "update_campaign_api_v1_campaigns__id__patch",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid",
+                            "title": "Id"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CampaignUpdate"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CampaignResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Campaigns"
+                ],
+                "summary": "Delete Campaign",
+                "operationId": "delete_campaign_api_v1_campaigns__id__delete",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid",
+                            "title": "Id"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Successful Response"
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/posts/": {
+            "post": {
+                "tags": [
+                    "Posts"
+                ],
+                "summary": "Create Post",
+                "operationId": "create_post_api_v1_posts__post",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PostCreate"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PostResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "Posts"
+                ],
+                "summary": "List Posts",
+                "operationId": "list_posts_api_v1_posts__get",
+                "parameters": [
+                    {
+                        "name": "campaign_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Only return posts belonging to this campaign.",
+                            "title": "Campaign Id"
+                        },
+                        "description": "Only return posts belonging to this campaign."
+                    },
+                    {
+                        "name": "platform",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "$ref": "#/components/schemas/Platform"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Only return posts published on this platform.",
+                            "title": "Platform"
+                        },
+                        "description": "Only return posts published on this platform."
+                    },
+                    {
+                        "name": "sort_by",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "$ref": "#/components/schemas/PostSortField",
+                            "default": "uploaded_at"
+                        }
+                    },
+                    {
+                        "name": "sort_order",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "$ref": "#/components/schemas/SortOrder",
+                            "default": "desc"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "default": 1,
+                            "title": "Page"
+                        }
+                    },
+                    {
+                        "name": "size",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 100,
+                            "minimum": 1,
+                            "default": 50,
+                            "title": "Size"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedResponse_PostResponse_"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/posts/analytics": {
+            "post": {
+                "tags": [
+                    "Posts"
+                ],
+                "summary": "Fetch Post Analytics",
+                "operationId": "fetch_post_analytics_api_v1_posts_analytics_post",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PostUrlAnalyticsRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PostUrlAnalyticsResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/posts/analytics/dashboard": {
+            "get": {
+                "tags": [
+                    "Posts"
+                ],
+                "summary": "Get Dashboard",
+                "operationId": "get_dashboard_api_v1_posts_analytics_dashboard_get",
+                "parameters": [
+                    {
+                        "name": "campaign_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Only include posts belonging to this campaign.",
+                            "title": "Campaign Id"
+                        },
+                        "description": "Only include posts belonging to this campaign."
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DashboardResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/posts/{id}": {
+            "get": {
+                "tags": [
+                    "Posts"
+                ],
+                "summary": "Get Post",
+                "operationId": "get_post_api_v1_posts__id__get",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid",
+                            "title": "Id"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PostResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "tags": [
+                    "Posts"
+                ],
+                "summary": "Update Post",
+                "operationId": "update_post_api_v1_posts__id__patch",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid",
+                            "title": "Id"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PostUpdate"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PostResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Posts"
+                ],
+                "summary": "Delete Post",
+                "operationId": "delete_post_api_v1_posts__id__delete",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid",
+                            "title": "Id"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Successful Response"
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/posts/{id}/analytics": {
+            "get": {
+                "tags": [
+                    "Posts"
+                ],
+                "summary": "Get Post Analytics",
+                "operationId": "get_post_analytics_api_v1_posts__id__analytics_get",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid",
+                            "title": "Id"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PostAnalyticsResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "CampaignCreate": {
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 255,
+                        "minLength": 1,
+                        "title": "Name"
+                    },
+                    "description": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Description"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "name"
+                ],
+                "title": "CampaignCreate"
+            },
+            "CampaignResponse": {
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "title": "Id"
+                    },
+                    "name": {
+                        "type": "string",
+                        "title": "Name"
+                    },
+                    "description": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Description"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Created At"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Updated At"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "id",
+                    "name",
+                    "description",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "CampaignResponse"
+            },
+            "CampaignSortField": {
+                "type": "string",
+                "enum": [
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "CampaignSortField"
+            },
+            "CampaignUpdate": {
+                "properties": {
+                    "name": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "maxLength": 255,
+                                "minLength": 1
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Name"
+                    },
+                    "description": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Description"
+                    }
+                },
+                "type": "object",
+                "title": "CampaignUpdate"
+            },
+            "DashboardResponse": {
+                "properties": {
+                    "campaign_id": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "uuid"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Campaign Id"
+                    },
+                    "total_posts": {
+                        "type": "integer",
+                        "title": "Total Posts"
+                    },
+                    "posts_with_metrics": {
+                        "type": "integer",
+                        "title": "Posts With Metrics"
+                    },
+                    "totals": {
+                        "$ref": "#/components/schemas/PostMetrics"
+                    },
+                    "metrics_24h": {
+                        "$ref": "#/components/schemas/PostMetrics"
+                    },
+                    "metrics_48h": {
+                        "$ref": "#/components/schemas/PostMetrics"
+                    },
+                    "posts": {
+                        "items": {
+                            "$ref": "#/components/schemas/PostDashboardSummary"
+                        },
+                        "type": "array",
+                        "title": "Posts"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "total_posts",
+                    "posts_with_metrics",
+                    "totals",
+                    "metrics_24h",
+                    "metrics_48h",
+                    "posts"
+                ],
+                "title": "DashboardResponse"
+            },
+            "HTTPValidationError": {
+                "properties": {
+                    "detail": {
+                        "items": {
+                            "$ref": "#/components/schemas/ValidationError"
+                        },
+                        "type": "array",
+                        "title": "Detail"
+                    }
+                },
+                "type": "object",
+                "title": "HTTPValidationError"
+            },
+            "PaginatedResponse_CampaignResponse_": {
+                "properties": {
+                    "page": {
+                        "type": "integer",
+                        "title": "Page"
+                    },
+                    "size": {
+                        "type": "integer",
+                        "title": "Size"
+                    },
+                    "data": {
+                        "items": {
+                            "$ref": "#/components/schemas/CampaignResponse"
+                        },
+                        "type": "array",
+                        "title": "Data"
+                    },
+                    "has_next": {
+                        "type": "boolean",
+                        "title": "Has Next"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "page",
+                    "size",
+                    "data",
+                    "has_next"
+                ],
+                "title": "PaginatedResponse[CampaignResponse]"
+            },
+            "PaginatedResponse_PostResponse_": {
+                "properties": {
+                    "page": {
+                        "type": "integer",
+                        "title": "Page"
+                    },
+                    "size": {
+                        "type": "integer",
+                        "title": "Size"
+                    },
+                    "data": {
+                        "items": {
+                            "$ref": "#/components/schemas/PostResponse"
+                        },
+                        "type": "array",
+                        "title": "Data"
+                    },
+                    "has_next": {
+                        "type": "boolean",
+                        "title": "Has Next"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "page",
+                    "size",
+                    "data",
+                    "has_next"
+                ],
+                "title": "PaginatedResponse[PostResponse]"
+            },
+            "Platform": {
+                "type": "string",
+                "enum": [
+                    "tiktok",
+                    "instagram",
+                    "youtube",
+                    "facebook",
+                    "x",
+                    "threads"
+                ],
+                "title": "Platform"
+            },
+            "PostAnalyticsResponse": {
+                "properties": {
+                    "post_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "title": "Post Id"
+                    },
+                    "campaign_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "title": "Campaign Id"
+                    },
+                    "platform": {
+                        "$ref": "#/components/schemas/Platform"
+                    },
+                    "url": {
+                        "type": "string",
+                        "title": "Url"
+                    },
+                    "uploaded_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Uploaded At"
+                    },
+                    "latest": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/PostSnapshotResponse"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "timeline": {
+                        "items": {
+                            "$ref": "#/components/schemas/PostSnapshotResponse"
+                        },
+                        "type": "array",
+                        "title": "Timeline"
+                    },
+                    "analytics_24h": {
+                        "$ref": "#/components/schemas/WindowAnalytics"
+                    },
+                    "analytics_48h": {
+                        "$ref": "#/components/schemas/WindowAnalytics"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "post_id",
+                    "campaign_id",
+                    "platform",
+                    "url",
+                    "uploaded_at",
+                    "timeline",
+                    "analytics_24h",
+                    "analytics_48h"
+                ],
+                "title": "PostAnalyticsResponse"
+            },
+            "PostCreate": {
+                "properties": {
+                    "campaign_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "title": "Campaign Id"
+                    },
+                    "url": {
+                        "type": "string",
+                        "maxLength": 2048,
+                        "minLength": 1,
+                        "title": "Url"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "campaign_id",
+                    "url"
+                ],
+                "title": "PostCreate"
+            },
+            "PostDashboardSummary": {
+                "properties": {
+                    "post_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "title": "Post Id"
+                    },
+                    "campaign_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "title": "Campaign Id"
+                    },
+                    "platform": {
+                        "$ref": "#/components/schemas/Platform"
+                    },
+                    "url": {
+                        "type": "string",
+                        "title": "Url"
+                    },
+                    "uploaded_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Uploaded At"
+                    },
+                    "latest": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/PostSnapshotResponse"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "analytics_24h": {
+                        "$ref": "#/components/schemas/WindowAnalytics"
+                    },
+                    "analytics_48h": {
+                        "$ref": "#/components/schemas/WindowAnalytics"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "post_id",
+                    "campaign_id",
+                    "platform",
+                    "url",
+                    "uploaded_at",
+                    "analytics_24h",
+                    "analytics_48h"
+                ],
+                "title": "PostDashboardSummary"
+            },
+            "PostMetrics": {
+                "properties": {
+                    "views": {
+                        "type": "integer",
+                        "title": "Views",
+                        "default": 0
+                    },
+                    "likes": {
+                        "type": "integer",
+                        "title": "Likes",
+                        "default": 0
+                    },
+                    "comments": {
+                        "type": "integer",
+                        "title": "Comments",
+                        "default": 0
+                    },
+                    "shares": {
+                        "type": "integer",
+                        "title": "Shares",
+                        "default": 0
+                    },
+                    "saves": {
+                        "type": "integer",
+                        "title": "Saves",
+                        "default": 0
+                    }
+                },
+                "type": "object",
+                "title": "PostMetrics"
+            },
+            "PostResponse": {
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "title": "Id"
+                    },
+                    "campaign_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "title": "Campaign Id"
+                    },
+                    "platform": {
+                        "$ref": "#/components/schemas/Platform"
+                    },
+                    "url": {
+                        "type": "string",
+                        "title": "Url"
+                    },
+                    "uploaded_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Uploaded At"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Created At"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Updated At"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "id",
+                    "campaign_id",
+                    "platform",
+                    "url",
+                    "uploaded_at",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "PostResponse"
+            },
+            "PostSnapshotResponse": {
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "title": "Id"
+                    },
+                    "post_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "title": "Post Id"
+                    },
+                    "captured_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Captured At"
+                    },
+                    "views": {
+                        "type": "integer",
+                        "title": "Views"
+                    },
+                    "likes": {
+                        "type": "integer",
+                        "title": "Likes"
+                    },
+                    "comments": {
+                        "type": "integer",
+                        "title": "Comments"
+                    },
+                    "shares": {
+                        "type": "integer",
+                        "title": "Shares"
+                    },
+                    "saves": {
+                        "type": "integer",
+                        "title": "Saves"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "id",
+                    "post_id",
+                    "captured_at",
+                    "views",
+                    "likes",
+                    "comments",
+                    "shares",
+                    "saves"
+                ],
+                "title": "PostSnapshotResponse"
+            },
+            "PostSortField": {
+                "type": "string",
+                "enum": [
+                    "uploaded_at",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "PostSortField"
+            },
+            "PostUpdate": {
+                "properties": {
+                    "campaign_id": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "uuid"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Campaign Id"
+                    },
+                    "url": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "maxLength": 2048,
+                                "minLength": 1
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Url"
+                    },
+                    "uploaded_at": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "date-time"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Uploaded At"
+                    }
+                },
+                "type": "object",
+                "title": "PostUpdate"
+            },
+            "PostUrlAnalyticsRequest": {
+                "properties": {
+                    "url": {
+                        "type": "string",
+                        "maxLength": 2048,
+                        "minLength": 1,
+                        "title": "Url"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "url"
+                ],
+                "title": "PostUrlAnalyticsRequest"
+            },
+            "PostUrlAnalyticsResponse": {
+                "properties": {
+                    "platform": {
+                        "$ref": "#/components/schemas/Platform"
+                    },
+                    "url": {
+                        "type": "string",
+                        "title": "Url"
+                    },
+                    "uploaded_at": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "date-time"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Uploaded At"
+                    },
+                    "metrics": {
+                        "$ref": "#/components/schemas/PostMetrics"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "platform",
+                    "url",
+                    "metrics"
+                ],
+                "title": "PostUrlAnalyticsResponse"
+            },
+            "SortOrder": {
+                "type": "string",
+                "enum": [
+                    "asc",
+                    "desc"
+                ],
+                "title": "SortOrder"
+            },
+            "ValidationError": {
+                "properties": {
+                    "loc": {
+                        "items": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "integer"
+                                }
+                            ]
+                        },
+                        "type": "array",
+                        "title": "Location"
+                    },
+                    "msg": {
+                        "type": "string",
+                        "title": "Message"
+                    },
+                    "type": {
+                        "type": "string",
+                        "title": "Error Type"
+                    },
+                    "input": {
+                        "title": "Input"
+                    },
+                    "ctx": {
+                        "type": "object",
+                        "title": "Context"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "loc",
+                    "msg",
+                    "type"
+                ],
+                "title": "ValidationError"
+            },
+            "WindowAnalytics": {
+                "properties": {
+                    "window_hours": {
+                        "type": "integer",
+                        "title": "Window Hours"
+                    },
+                    "target_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Target At"
+                    },
+                    "sampled_at": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "date-time"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Sampled At"
+                    },
+                    "metrics": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/PostMetrics"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "delta": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/PostMetrics"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "error_hours": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Error Hours"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "window_hours",
+                    "target_at"
+                ],
+                "title": "WindowAnalytics"
+            }
+        }
+    }
+}
