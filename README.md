@@ -5,6 +5,9 @@ Terminal UI for [Post Tracer](../post-tracer), built with [Textual](https://text
 The UI talks to a running Post Tracer API through the generated client in
 `post-tracer-api-client/`.
 
+> **Web UI:** the UI is being rebuilt for the browser with Next.js and bun in
+> [`web/`](web/README.md), with the same pages and look.
+
 ```bash
 uv sync
 uv run post-tracer-ui                          # uses the base URL from Settings
