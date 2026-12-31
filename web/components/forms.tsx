@@ -1,0 +1,247 @@
+"use client";
+
+/**
+ * Campaign / post forms and the confirm dialog. Submitting calls `submit`; a
+ * returned string is a server error shown inline, so the input is kept.
+ */
+import { useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { Keycap, Pill, PlatformPill } from "@/components/chips";
+import { DialogHeader, Modal } from "@/components/select-dialog";
+import { detectPlatform, type Campaign } from "@/lib/models";
+
+type Submit<T> = (value: T) => Promise<string | null>;
+
+function Form({
+  title,
+  onCancel,
+  onSubmit,
+  children,
+  error,
+  busy,
+}: {
+  title: string;
+  onCancel: () => void;
+  onSubmit: () => void;
+  children: ReactNode;
+  error: string | null;
+  busy: boolean;
+}) {
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!busy) onSubmit();
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      onCancel();
+    }
+  };
+  return (
+    <Modal onClose={onCancel}>
+      <form onSubmit={submit} onKeyDown={onKeyDown}>
+        <DialogHeader title={title} onClose={onCancel} />
+        {children}
+        {error && (
+          <div className="form-error">
+            <Pill tone="error" icon="●">
+              Error
+            </Pill>{" "}
+            {error}
+          </div>
+        )}
+        <div className="dialog-hints">
+          <button type="submit" className="hint" disabled={busy}>
+            <span className="hint-key">enter</span> {busy ? "saving…" : "save"}
+          </button>
+          <button type="button" className="hint" onClick={onCancel}>
+            <span className="hint-key">esc</span> cancel
+          </button>
+          <span className="muted">
+            <Keycap>tab</Keycap> next field
+          </span>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function useSubmit<T>(submit: Submit<T>, done: (value: T | null) => void) {
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const run = async (value: T) => {
+    setBusy(true);
+    const message = await submit(value);
+    setBusy(false);
+    if (message) setError(message);
+    else done(value);
+  };
+  return { error, setError, busy, run };
+}
+
+export interface CampaignInput {
+  name: string;
+  description: string | null;
+}
+
+export function CampaignForm({
+  campaign,
+  submit,
+  onDone,
+}: {
+  campaign?: Campaign;
+  submit: Submit<CampaignInput>;
+  onDone: (value: CampaignInput | null) => void;
+}) {
+  const [name, setName] = useState(campaign?.name ?? "");
+  const [description, setDescription] = useState(campaign?.description ?? "");
+  const { error, setError, busy, run } = useSubmit(submit, onDone);
+
+  const onSubmit = () => {
+    if (!name.trim()) return setError("Name is required.");
+    run({ name: name.trim(), description: description.trim() || null });
+  };
+
+  return (
+    <Form
+      title={campaign ? "Edit campaign" : "New campaign"}
+      onCancel={() => onDone(null)}
+      onSubmit={onSubmit}
+      error={error}
+      busy={busy}
+    >
+      <label className="field-label" htmlFor="campaign-name">
+        Name
+      </label>
+      <input
+        id="campaign-name"
+        className="field"
+        autoFocus
+        placeholder="Summer launch"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+      />
+      <label className="field-label" htmlFor="campaign-description">
+        Description
+      </label>
+      <input
+        id="campaign-description"
+        className="field"
+        placeholder="Optional"
+        value={description}
+        onChange={(e) => setDescription(e.target.value)}
+      />
+    </Form>
+  );
+}
+
+export interface PostInput {
+  campaignId: string;
+  url: string;
+}
+
+export function PostForm({
+  campaigns,
+  campaignId,
+  submit,
+  onDone,
+}: {
+  campaigns: Campaign[];
+  campaignId?: string | null;
+  submit: Submit<PostInput>;
+  onDone: (value: PostInput | null) => void;
+}) {
+  const [campaign, setCampaign] = useState(campaignId ?? campaigns[0]?.id ?? "");
+  const [url, setUrl] = useState("");
+  const { error, setError, busy, run } = useSubmit(submit, onDone);
+  const platform = url.trim() ? detectPlatform(url) : null;
+
+  const onSubmit = () => {
+    if (!url.trim()) return setError("Paste a post URL.");
+    if (!platform) return setError("That link isn't from a supported platform.");
+    run({ campaignId: campaign, url: url.trim() });
+  };
+
+  return (
+    <Form title="Add post" onCancel={() => onDone(null)} onSubmit={onSubmit} error={error} busy={busy}>
+      <label className="field-label" htmlFor="post-campaign">
+        Campaign
+      </label>
+      <select
+        id="post-campaign"
+        className="field"
+        value={campaign}
+        onChange={(e) => setCampaign(e.target.value)}
+        autoFocus={!campaignId}
+      >
+        {campaigns.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+      </select>
+      <label className="field-label" htmlFor="post-url">
+        Post URL
+      </label>
+      <input
+        id="post-url"
+        className="field"
+        autoFocus={!!campaignId}
+        placeholder="https://www.tiktok.com/@handle/video/…"
+        value={url}
+        onChange={(e) => setUrl(e.target.value)}
+      />
+      <div className="detected">
+        {platform ? (
+          <>
+            <span className="muted">Detected </span>
+            <PlatformPill platform={platform} />
+          </>
+        ) : url.trim() ? (
+          <>
+            <span className="muted">Detected </span>
+            <Pill tone="warning">Unsupported</Pill>
+          </>
+        ) : (
+          <span className="muted">Paste a link from TikTok, Instagram, YouTube, Facebook, X or Threads</span>
+        )}
+      </div>
+    </Form>
+  );
+}
+
+export function ConfirmDialog({
+  title,
+  message,
+  confirm = "Delete",
+  onDone,
+}: {
+  title: string;
+  message: string;
+  confirm?: string;
+  onDone: (ok: boolean | null) => void;
+}) {
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "Escape" || e.key === "n") onDone(null);
+    else if (e.key === "Enter" || e.key === "y") onDone(true);
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  return (
+    <Modal onClose={() => onDone(null)} width={480}>
+      <div onKeyDown={onKeyDown}>
+        <DialogHeader title={title} onClose={() => onDone(null)} />
+        <p className="dialog-message">{message}</p>
+        <div className="dialog-hints">
+          <button type="button" className="hint hint-danger" autoFocus onClick={() => onDone(true)}>
+            <span className="hint-key">enter</span> {confirm.toLowerCase()}
+          </button>
+          <button type="button" className="hint" onClick={() => onDone(null)}>
+            <span className="hint-key">esc</span> cancel
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
