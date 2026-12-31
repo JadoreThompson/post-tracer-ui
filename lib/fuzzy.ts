@@ -1,4 +1,4 @@
-/** Tiny fuzzy matcher used by the command palette (ported from fuzzy.py). */
+/** Tiny fuzzy matcher used by the command palette. */
 
 const isAlnum = (ch: string | undefined) => !!ch && /[\p{L}\p{N}]/u.test(ch);
 

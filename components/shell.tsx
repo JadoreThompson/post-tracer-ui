@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The app frame, matching the TUI layout:
+ * The app frame:
  *
  *   ◆ post tracer  Campaigns › Summer Launch                  ● localhost:8888
  *    <view>

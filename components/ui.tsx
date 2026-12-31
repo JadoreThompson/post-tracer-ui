@@ -88,7 +88,7 @@ export interface Column<T> {
 }
 
 /**
- * A row-cursor table, like the TUI's DataTable: ↑/↓ (or j/k) move, enter opens,
+ * A row-cursor table: ↑/↓ (or j/k) move, enter opens,
  * click opens. The selected row is reported so page keys (e, d) can act on it.
  */
 export function Table<T>({

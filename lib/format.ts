@@ -1,4 +1,4 @@
-/** Display formatting helpers (ported from the TUI's format.py). */
+/** Display formatting helpers. */
 
 export function compact(n: number | null | undefined): string {
   if (n === null || n === undefined) return "—";

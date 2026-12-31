@@ -1,5 +1,5 @@
 /**
- * Colour palettes (ported from the TUI's palette.py).
+ * Colour palettes.
  *
  * A palette is a flat mapping of tokens to colours. Everything is drawn from
  * `--pt-<token>` CSS variables, so a palette can be swapped or edited at
