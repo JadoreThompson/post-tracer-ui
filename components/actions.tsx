@@ -7,7 +7,14 @@
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useShell } from "@/components/shell";
-import { CampaignForm, ConfirmDialog, PostForm, type CampaignInput, type PostInput } from "@/components/forms";
+import {
+  CampaignForm,
+  ConfirmDialog,
+  IntervalForm,
+  PostForm,
+  type CampaignInput,
+  type PostInput,
+} from "@/components/forms";
 import { SelectDialog, type SelectOption } from "@/components/select-dialog";
 import { ApiError } from "@/lib/api/fetcher";
 import {
@@ -18,7 +25,14 @@ import {
   useUpdateCampaign,
 } from "@/lib/api/generated/campaigns/campaigns";
 import { getDashboard, useCreatePost, useDeletePost } from "@/lib/api/generated/posts/posts";
+import {
+  getGetPollerIntervalQueryKey,
+  getGetPollerNextRunQueryKey,
+  getPollerInterval,
+  useUpdatePollerInterval,
+} from "@/lib/api/generated/admin/admin";
 import type { Command } from "@/lib/commands";
+import { span } from "@/lib/format";
 import { toCampaign, type Campaign } from "@/lib/models";
 import { BADGE_VARIANTS, PILL_CAPS, useSettings, type Settings } from "@/lib/settings";
 
@@ -52,6 +66,7 @@ export function useActions() {
   const removeCampaign = useDeleteCampaign();
   const createPost = useCreatePost();
   const removePost = useDeletePost();
+  const updateInterval = useUpdatePollerInterval();
 
   const refresh = () => queryClient.invalidateQueries();
   const apiError = (error: unknown) => notify(message(error), { title: "API error", severity: "error" });
@@ -169,6 +184,29 @@ export function useActions() {
       notify("Post deleted", { severity: "warning" });
       router.back();
       refresh();
+    },
+
+    async changePollerInterval(current?: number) {
+      let seconds = current;
+      if (seconds === undefined) {
+        try {
+          seconds = (await getPollerInterval()).interval_seconds;
+        } catch (error) {
+          return apiError(error);
+        }
+      }
+      const result = await ask<number>((done) => (
+        <IntervalForm
+          seconds={seconds}
+          onDone={done}
+          submit={(v) => attempt(() => updateInterval.mutateAsync({ data: { interval_seconds: v } }))}
+        />
+      ));
+      if (result) {
+        notify(`Polling every ${span(result)}`, { title: "Poller" });
+        queryClient.invalidateQueries({ queryKey: getGetPollerIntervalQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetPollerNextRunQueryKey() });
+      }
     },
   };
 }

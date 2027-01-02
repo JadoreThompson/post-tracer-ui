@@ -49,14 +49,24 @@ and pages show a retry hint.
 | `/posts/[id]`       | Post           | `o` open · `y` copy URL · `c` campaign · `d` delete                         |
 | `/settings`         | Settings       | `↑↓` move · `enter` change                                                  |
 | `/settings/palette` | Palette editor | `enter` edit · `r` reset · `R` reset all · `x` export                       |
+| `/admin`            | Admin          | `i` change poller interval                                                  |
 | `/help`             | Keybindings    |                                                                             |
 
-Global keys: `ctrl+p` (or `ctrl+k`) command palette, `1` `2` `3` Campaigns,
-Posts, Settings, `ctrl+r` reload from the API, `esc` back, `?` keybindings.
+Global keys: `ctrl+p` (or `ctrl+k`) command palette, `1` `2` `3` `4` Campaigns,
+Posts, Settings, Admin, `ctrl+r` reload from the API, `esc` back, `?` keybindings.
 Tables move with `↑↓` / `j k`. Status-bar hints are clickable too.
 
 Posts filters live in the URL (`/posts?platform=tiktok&campaign=…`), so filtered
 views can be bookmarked.
+
+## Admin
+
+`/admin` (`4`) shows the analytics poller through the API's admin endpoints
+(`/api/v1/admin/poller/*`): its interval, whether it's idle or collecting, and a
+live countdown to the next run. `i` changes the interval; type seconds or a span
+like `90s`, `15m`, `1h30m` or `1d`. The new interval takes effect right away. If
+the API answers `503`, the poller isn't running (or `POLLER_URL` on the API
+points at the wrong address) and the page says so.
 
 ## Settings and palettes
 

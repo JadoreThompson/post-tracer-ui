@@ -57,3 +57,36 @@ export function duration(seconds: number): string {
   const d = Math.floor(h / 24);
   return h % 24 ? `${d}d ${h % 24}h` : `${d}d`;
 }
+
+const UNITS: Record<string, number> = { s: 1, m: 60, h: 3600, d: 86400 };
+
+/** Seconds as a human span: `45s`, `5m 30s`, `2h`, `1d 6h`. Two units at most. */
+export function span(seconds: number | null | undefined): string {
+  if (seconds === null || seconds === undefined || !Number.isFinite(seconds)) return "—";
+  let rest = Math.max(0, Math.round(seconds));
+  if (rest === 0) return "0s";
+  const parts: string[] = [];
+  for (const [unit, size] of Object.entries(UNITS).reverse()) {
+    if (rest >= size) {
+      parts.push(`${Math.floor(rest / size)}${unit}`);
+      rest %= size;
+    }
+  }
+  return parts.slice(0, 2).join(" ");
+}
+
+/** Parse a span like `90`, `90s`, `15m`, `1h30m`, `1.5h` or `1d 6h` into seconds; null if invalid. */
+export function parseSpan(text: string): number | null {
+  const value = text.trim().toLowerCase().replace(/\s+/g, "");
+  if (!value) return null;
+  if (/^\d+(\.\d+)?$/.test(value)) return Number(value);
+  const re = /(\d+(?:\.\d+)?)([smhd])/g;
+  let total = 0;
+  let consumed = 0;
+  for (const match of value.matchAll(re)) {
+    if (match.index !== consumed) return null;
+    total += Number(match[1]) * UNITS[match[2]];
+    consumed += match[0].length;
+  }
+  return consumed === value.length ? total : null;
+}

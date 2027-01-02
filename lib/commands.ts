@@ -1,7 +1,7 @@
 /** Commands surfaced in the command palette. */
 
 // Contextual categories come first so the relevant actions sit at the top.
-export const CATEGORY_ORDER = ["Campaign", "Post", "Filter", "Palette", "Navigate", "Appearance", "System"];
+export const CATEGORY_ORDER = ["Campaign", "Post", "Filter", "Palette", "Poller", "Navigate", "Appearance", "System"];
 
 export interface Command {
   id: string;

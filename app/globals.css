@@ -550,6 +550,12 @@ select.field {
 .detected {
   margin-top: 0.75rem;
 }
+.field-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1ch;
+  margin-top: 0.75rem;
+}
 
 .select-search {
   margin: 1rem 0;

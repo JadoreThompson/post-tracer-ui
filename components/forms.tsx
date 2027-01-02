@@ -7,6 +7,7 @@
 import { useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { AnalyticsPill, Keycap, Pill, PlatformPill } from "@/components/chips";
 import { DialogHeader, Modal } from "@/components/select-dialog";
+import { parseSpan, span } from "@/lib/format";
 import { detectPlatform, NOTES_MAX, type Campaign } from "@/lib/models";
 
 type Submit<T> = (value: T) => Promise<string | null>;
@@ -288,5 +289,62 @@ export function ConfirmDialog({
         </div>
       </div>
     </Modal>
+  );
+}
+
+const INTERVAL_PRESETS = ["15m", "30m", "1h", "6h", "12h", "1d"];
+
+/** Edit the poller interval as a span (`90s`, `15m`, `1h30m`); resolves with seconds. */
+export function IntervalForm({
+  seconds,
+  submit,
+  onDone,
+}: {
+  seconds: number;
+  submit: Submit<number>;
+  onDone: (value: number | null) => void;
+}) {
+  const [text, setText] = useState(span(seconds));
+  const { error, setError, busy, run } = useSubmit(submit, onDone);
+  const parsed = parseSpan(text);
+
+  const onSubmit = () => {
+    if (parsed === null) return setError("Use a number of seconds or a span like 90s, 15m, 1h30m or 1d.");
+    if (parsed <= 0) return setError("The interval must be longer than 0 seconds.");
+    run(parsed);
+  };
+
+  return (
+    <Form title="Poller interval" onCancel={() => onDone(null)} onSubmit={onSubmit} error={error} busy={busy}>
+      <label className="field-label" htmlFor="poller-interval">
+        Collect analytics every
+      </label>
+      <input
+        id="poller-interval"
+        className="field"
+        autoFocus
+        placeholder="1h"
+        value={text}
+        aria-invalid={(!!text.trim() && parsed === null) || undefined}
+        onChange={(e) => setText(e.target.value)}
+        onFocus={(e) => e.currentTarget.select()}
+      />
+      <div className="field-note">
+        {parsed !== null && parsed > 0 ? (
+          <span className="muted">
+            = {span(parsed)} ({parsed.toLocaleString()}s) · takes effect right away
+          </span>
+        ) : (
+          <span className="muted">seconds, or s m h d: 90s, 15m, 1h30m, 1d</span>
+        )}
+      </div>
+      <div className="field-note">
+        {INTERVAL_PRESETS.map((p) => (
+          <button key={p} type="button" className="hint" onClick={() => setText(p)}>
+            {p}
+          </button>
+        ))}
+      </div>
+    </Form>
   );
 }

@@ -92,6 +92,7 @@ const NAV: [string, string, string][] = [
   ["1", "Campaigns", "/campaigns"],
   ["2", "Posts", "/posts"],
   ["3", "Settings", "/settings"],
+  ["4", "Admin", "/admin"],
 ];
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -155,6 +156,7 @@ export function Shell({ children }: { children: ReactNode }) {
       key: "ctrl+r",
     },
     { id: "system.settings", title: "Settings", category: "System", run: () => router.push("/settings"), key: "3" },
+    { id: "system.admin", title: "Admin", category: "System", run: () => router.push("/admin"), key: "4" },
     { id: "system.help", title: "Keybindings", category: "System", run: () => router.push("/help"), key: "?" },
   ];
 
@@ -210,7 +212,7 @@ export function Shell({ children }: { children: ReactNode }) {
       return;
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    const handled = specRef.current.keys?.[key] || ["esc", "?", "1", "2", "3"].includes(key);
+    const handled = specRef.current.keys?.[key] || ["esc", "?", ...NAV.map(([k]) => k)].includes(key);
     if (handled) {
       e.preventDefault();
       runKey(key);

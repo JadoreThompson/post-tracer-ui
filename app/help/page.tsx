@@ -7,7 +7,7 @@ import { SectionTitle } from "@/components/ui";
 const GLOBAL_KEYS: [string, string][] = [
   ["ctrl+p / ctrl+k", "Command palette"],
   ["pgup / pgdn", "Scroll the current view / page lists"],
-  ["1 2 3", "Campaigns, Posts, Settings"],
+  ["1 2 3 4", "Campaigns, Posts, Settings, Admin"],
   ["ctrl+r", "Reload the current view from the API"],
   ["esc", "Back / close dialog"],
   ["?", "This screen"],
