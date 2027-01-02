@@ -277,6 +277,12 @@ html[data-caps="round"] .pill {
   color: var(--pt-muted);
   margin: 0;
 }
+.notes {
+  margin: 0.5rem 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 80ch;
+}
 .meta-line {
   margin-top: 1rem;
 }
@@ -317,6 +323,16 @@ html[data-caps="round"] .pill {
   gap: 1ch;
   text-align: left;
   cursor: pointer;
+}
+.field-notes {
+  resize: vertical;
+  min-height: calc(var(--row) * 4);
+}
+.notes-count {
+  float: right;
+}
+.notes-count.over {
+  color: var(--pt-error);
 }
 select.field {
   appearance: none;

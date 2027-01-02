@@ -95,6 +95,8 @@ export default function CampaignDetailPage() {
       </div>
       <p className="description">{c.description || "No description."}</p>
       <MetricCards dash={dash} />
+      <SectionTitle>Notes</SectionTitle>
+      {c.notes ? <p className="notes">{c.notes}</p> : <Empty>No notes. Press e to add some.</Empty>}
       <SectionTitle extra={<Count n={dash.totalPosts} />}>Posts</SectionTitle>
       <div className="table-wrap">
         <PostsTable posts={posts} onOpen={(p) => router.push(`/posts/${p.id}`)} />

@@ -7,7 +7,7 @@
 import { useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { AnalyticsPill, Keycap, Pill, PlatformPill } from "@/components/chips";
 import { DialogHeader, Modal } from "@/components/select-dialog";
-import { detectPlatform, type Campaign } from "@/lib/models";
+import { detectPlatform, NOTES_MAX, type Campaign } from "@/lib/models";
 
 type Submit<T> = (value: T) => Promise<string | null>;
 
@@ -82,6 +82,7 @@ function useSubmit<T>(submit: Submit<T>, done: (value: T | null) => void) {
 export interface CampaignInput {
   name: string;
   description: string | null;
+  notes: string | null;
   analytics_enabled: boolean;
 }
 
@@ -96,12 +97,19 @@ export function CampaignForm({
 }) {
   const [name, setName] = useState(campaign?.name ?? "");
   const [description, setDescription] = useState(campaign?.description ?? "");
+  const [notes, setNotes] = useState(campaign?.notes ?? "");
   const [analytics, setAnalytics] = useState(campaign?.analyticsEnabled ?? true);
   const { error, setError, busy, run } = useSubmit(submit, onDone);
 
   const onSubmit = () => {
     if (!name.trim()) return setError("Name is required.");
-    run({ name: name.trim(), description: description.trim() || null, analytics_enabled: analytics });
+    if (notes.length > NOTES_MAX) return setError(`Notes are limited to ${NOTES_MAX} characters.`);
+    run({
+      name: name.trim(),
+      description: description.trim() || null,
+      notes: notes.trim() || null,
+      analytics_enabled: analytics,
+    });
   };
 
   return (
@@ -132,6 +140,27 @@ export function CampaignForm({
         placeholder="Optional"
         value={description}
         onChange={(e) => setDescription(e.target.value)}
+      />
+      <label className="field-label" htmlFor="campaign-notes">
+        Notes{" "}
+        <span className={notes.length > NOTES_MAX ? "notes-count over" : "notes-count"}>
+          {notes.length}/{NOTES_MAX}
+        </span>
+      </label>
+      <textarea
+        id="campaign-notes"
+        className="field field-notes"
+        placeholder="Optional · ctrl+enter to save"
+        rows={4}
+        value={notes}
+        aria-invalid={notes.length > NOTES_MAX || undefined}
+        onChange={(e) => setNotes(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+            e.preventDefault();
+            e.currentTarget.form?.requestSubmit();
+          }
+        }}
       />
       <label className="field-label" htmlFor="campaign-analytics">
         Analytics polling

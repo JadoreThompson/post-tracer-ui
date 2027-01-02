@@ -35,10 +35,15 @@ export const METRIC_FIELDS = ["views", "likes", "comments", "shares", "saves"] a
 export type MetricField = (typeof METRIC_FIELDS)[number];
 export type Metrics = Record<MetricField, number>;
 
+/** Server-side limit on CampaignCreate / CampaignUpdate `notes`. */
+export const NOTES_MAX = 1000;
+
 export interface Campaign {
   id: string;
   name: string;
   description: string | null;
+  /** Free-form campaign notes, up to NOTES_MAX characters. */
+  notes: string | null;
   /** Whether the server polls analytics for this campaign's posts. */
   analyticsEnabled: boolean;
   createdAt: Date;
@@ -118,6 +123,7 @@ export const toCampaign = (c: CampaignResponse): Campaign => ({
   id: c.id,
   name: c.name,
   description: c.description || null,
+  notes: c.notes || null,
   // Servers older than the analytics toggle poll every campaign.
   analyticsEnabled: c.analytics_enabled ?? true,
   createdAt: parseDate(c.created_at),
