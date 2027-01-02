@@ -8,5 +8,6 @@
 export interface CampaignUpdate {
   name?: string | null;
   description?: string | null;
+  notes?: string | null;
   analytics_enabled?: boolean | null;
 }

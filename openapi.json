@@ -702,6 +702,18 @@
                         ],
                         "title": "Description"
                     },
+                    "notes": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "maxLength": 1000
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Notes"
+                    },
                     "analytics_enabled": {
                         "type": "boolean",
                         "title": "Analytics Enabled",
@@ -736,6 +748,17 @@
                         ],
                         "title": "Description"
                     },
+                    "notes": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Notes"
+                    },
                     "analytics_enabled": {
                         "type": "boolean",
                         "title": "Analytics Enabled"
@@ -756,6 +779,7 @@
                     "id",
                     "name",
                     "description",
+                    "notes",
                     "analytics_enabled",
                     "created_at",
                     "updated_at"
@@ -795,6 +819,18 @@
                             }
                         ],
                         "title": "Description"
+                    },
+                    "notes": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "maxLength": 1000
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Notes"
                     },
                     "analytics_enabled": {
                         "anyOf": [

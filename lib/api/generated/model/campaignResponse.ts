@@ -9,6 +9,7 @@ export interface CampaignResponse {
   id: string;
   name: string;
   description: string | null;
+  notes: string | null;
   analytics_enabled: boolean;
   created_at: string;
   updated_at: string;
