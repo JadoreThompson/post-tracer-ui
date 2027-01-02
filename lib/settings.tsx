@@ -104,7 +104,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [previewName, setPreviewName] = useState<string | null>(null);
 
   // Keep the proxy cookie in step with stored settings (e.g. after clearing cookies).
-  useEffect(() => writeCookie(settings.apiBaseUrl), [settings.apiBaseUrl]);
+  // Read storage directly: on the first pass `settings` is still the hydration
+  // default, and writing that would drop the cookie while the first requests run.
+  useEffect(() => writeCookie(getSnapshot().apiBaseUrl), [settings.apiBaseUrl]);
 
   const palettes = useMemo(() => {
     const byName = new Map<string, PaletteSpec>();
