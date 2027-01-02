@@ -5,12 +5,14 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { Platform } from './platform';
+import type { PostStatus } from './postStatus';
 
 export interface PostResponse {
   id: string;
   campaign_id: string;
   platform: Platform;
   url: string;
+  status: PostStatus;
   uploaded_at: string;
   created_at: string;
   updated_at: string;

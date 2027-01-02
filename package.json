@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "api:fetch": "curl -sf ${POST_TRACER_API_URL:-http://localhost:8888}/openapi.json -o openapi.json",
+    "api:fetch": "curl -sf http://deno-1:8000/openapi.json -o openapi.json",
     "api:generate": "orval"
   },
   "dependencies": {

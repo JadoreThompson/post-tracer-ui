@@ -701,6 +701,11 @@
                             }
                         ],
                         "title": "Description"
+                    },
+                    "analytics_enabled": {
+                        "type": "boolean",
+                        "title": "Analytics Enabled",
+                        "default": true
                     }
                 },
                 "type": "object",
@@ -731,6 +736,10 @@
                         ],
                         "title": "Description"
                     },
+                    "analytics_enabled": {
+                        "type": "boolean",
+                        "title": "Analytics Enabled"
+                    },
                     "created_at": {
                         "type": "string",
                         "format": "date-time",
@@ -747,6 +756,7 @@
                     "id",
                     "name",
                     "description",
+                    "analytics_enabled",
                     "created_at",
                     "updated_at"
                 ],
@@ -785,6 +795,17 @@
                             }
                         ],
                         "title": "Description"
+                    },
+                    "analytics_enabled": {
+                        "anyOf": [
+                            {
+                                "type": "boolean"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Analytics Enabled"
                     }
                 },
                 "type": "object",
@@ -946,6 +967,9 @@
                         "type": "string",
                         "title": "Url"
                     },
+                    "status": {
+                        "$ref": "#/components/schemas/PostStatus"
+                    },
                     "uploaded_at": {
                         "type": "string",
                         "format": "date-time",
@@ -981,6 +1005,7 @@
                     "campaign_id",
                     "platform",
                     "url",
+                    "status",
                     "uploaded_at",
                     "timeline",
                     "analytics_24h",
@@ -1028,6 +1053,9 @@
                         "type": "string",
                         "title": "Url"
                     },
+                    "status": {
+                        "$ref": "#/components/schemas/PostStatus"
+                    },
                     "uploaded_at": {
                         "type": "string",
                         "format": "date-time",
@@ -1056,6 +1084,7 @@
                     "campaign_id",
                     "platform",
                     "url",
+                    "status",
                     "uploaded_at",
                     "analytics_24h",
                     "analytics_48h"
@@ -1112,6 +1141,9 @@
                         "type": "string",
                         "title": "Url"
                     },
+                    "status": {
+                        "$ref": "#/components/schemas/PostStatus"
+                    },
                     "uploaded_at": {
                         "type": "string",
                         "format": "date-time",
@@ -1134,6 +1166,7 @@
                     "campaign_id",
                     "platform",
                     "url",
+                    "status",
                     "uploaded_at",
                     "created_at",
                     "updated_at"
@@ -1199,6 +1232,15 @@
                     "updated_at"
                 ],
                 "title": "PostSortField"
+            },
+            "PostStatus": {
+                "type": "string",
+                "enum": [
+                    "active",
+                    "not_found",
+                    "error"
+                ],
+                "title": "PostStatus"
             },
             "PostUpdate": {
                 "properties": {

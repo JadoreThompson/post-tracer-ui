@@ -24,6 +24,7 @@ export * from './postMetrics';
 export * from './postResponse';
 export * from './postSnapshotResponse';
 export * from './postSortField';
+export * from './postStatus';
 export * from './postUpdate';
 export * from './postUrlAnalyticsRequest';
 export * from './postUrlAnalyticsResponse';

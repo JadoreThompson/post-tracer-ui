@@ -12,4 +12,5 @@ export interface CampaignCreate {
      */
   name: string;
   description?: string | null;
+  analytics_enabled?: boolean;
 }

@@ -6,6 +6,7 @@
  */
 import type { Platform } from './platform';
 import type { PostSnapshotResponse } from './postSnapshotResponse';
+import type { PostStatus } from './postStatus';
 import type { WindowAnalytics } from './windowAnalytics';
 
 export interface PostDashboardSummary {
@@ -13,6 +14,7 @@ export interface PostDashboardSummary {
   campaign_id: string;
   platform: Platform;
   url: string;
+  status: PostStatus;
   uploaded_at: string;
   latest?: PostSnapshotResponse | null;
   analytics_24h: WindowAnalytics;
