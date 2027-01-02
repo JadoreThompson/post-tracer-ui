@@ -43,6 +43,18 @@ export function StatusPill({ status }: { status: PostStatus }) {
   );
 }
 
+export function AnalyticsPill({ enabled }: { enabled: boolean }) {
+  return enabled ? (
+    <Pill tone="success" icon={ICONS.dot}>
+      Polling
+    </Pill>
+  ) : (
+    <Pill tone="muted" icon={ICONS.ring}>
+      Paused
+    </Pill>
+  );
+}
+
 export function PlatformPill({ platform }: { platform: Platform }) {
   return <Pill tone={platform}>{PLATFORM_LABEL[platform]}</Pill>;
 }

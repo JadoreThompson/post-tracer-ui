@@ -11,9 +11,9 @@ import type {
   PostSnapshotResponse,
   WindowAnalytics,
 } from "@/lib/api/generated/model";
-import { Platform } from "@/lib/api/generated/model";
+import { Platform, PostStatus } from "@/lib/api/generated/model";
 
-export { Platform };
+export { Platform, PostStatus };
 
 export const PLATFORMS = Object.values(Platform) as Platform[];
 
@@ -26,8 +26,7 @@ export const PLATFORM_LABEL: Record<Platform, string> = {
   threads: "Threads",
 };
 
-export const POST_STATUSES = ["active", "not_found", "error"] as const;
-export type PostStatus = (typeof POST_STATUSES)[number];
+export const POST_STATUSES = Object.values(PostStatus) as PostStatus[];
 
 export const STATUS_LABEL: Record<PostStatus, string> = { active: "Active", not_found: "Not found", error: "Error" };
 export const STATUS_TONE: Record<PostStatus, string> = { active: "success", not_found: "warning", error: "error" };
@@ -40,6 +39,8 @@ export interface Campaign {
   id: string;
   name: string;
   description: string | null;
+  /** Whether the server polls analytics for this campaign's posts. */
+  analyticsEnabled: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -117,15 +118,14 @@ export const toCampaign = (c: CampaignResponse): Campaign => ({
   id: c.id,
   name: c.name,
   description: c.description || null,
+  // Servers older than the analytics toggle poll every campaign.
+  analyticsEnabled: c.analytics_enabled ?? true,
   createdAt: parseDate(c.created_at),
   updatedAt: parseDate(c.updated_at),
 });
 
 /** PostDashboardSummary / PostAnalyticsResponse -> Post. */
 export function toPost(p: PostDashboardSummary | PostAnalyticsResponse): Post {
-  // Posts gained `status` after the first API release; servers without it only track live posts.
-  const raw = (p as { status?: string }).status;
-  const status = (POST_STATUSES as readonly string[]).includes(raw ?? "") ? (raw as PostStatus) : "active";
   const timeline = "timeline" in p ? p.timeline.map(snapshot).sort((a, b) => +a.capturedAt - +b.capturedAt) : [];
   const latest = timeline.length ? timeline[timeline.length - 1].metrics : p.latest ? snapshot(p.latest).metrics : null;
   return {
@@ -133,7 +133,8 @@ export function toPost(p: PostDashboardSummary | PostAnalyticsResponse): Post {
     campaignId: p.campaign_id,
     platform: p.platform,
     url: p.url,
-    status,
+    // Servers older than post status only track live posts.
+    status: POST_STATUSES.includes(p.status) ? p.status : PostStatus.active,
     uploadedAt: parseDate(p.uploaded_at),
     timeline,
     window24h: windowOf(p.analytics_24h),

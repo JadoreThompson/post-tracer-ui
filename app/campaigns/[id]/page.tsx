@@ -2,7 +2,7 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { Chips, Count, Pill } from "@/components/chips";
+import { AnalyticsPill, Chips, Count, Pill } from "@/components/chips";
 import { useActions } from "@/components/actions";
 import { useView } from "@/components/shell";
 import { Empty, LoadState, MetricCards, PostsTable, SectionTitle } from "@/components/ui";
@@ -24,6 +24,7 @@ export default function CampaignDetailPage() {
       ["enter", "open post"],
       ["a", "add post"],
       ["e", "edit"],
+      ["t", "analytics"],
       ["d", "delete"],
       ["esc", "back"],
     ],
@@ -35,6 +36,13 @@ export default function CampaignDetailPage() {
         category: "Campaign",
         run: () => actions.editCampaign(id),
         key: "e",
+      },
+      {
+        id: "campaign.analytics",
+        title: `${c?.analyticsEnabled === false ? "Resume" : "Pause"} analytics polling`,
+        category: "Campaign",
+        run: () => actions.toggleAnalytics(id),
+        key: "t",
       },
       {
         id: "campaign.delete",
@@ -53,6 +61,7 @@ export default function CampaignDetailPage() {
     keys: {
       a: () => actions.addPost(id),
       e: () => actions.editCampaign(id),
+      t: () => actions.toggleAnalytics(id),
       d: () => actions.deleteCampaign(id, { leave: true }),
     },
   });
@@ -80,6 +89,7 @@ export default function CampaignDetailPage() {
         <h1>{c.name}</h1>
         <Chips>
           <Pill tone="info">{dash.totalPosts} posts</Pill>
+          <AnalyticsPill enabled={c.analyticsEnabled} />
           <Pill tone="muted">created {ago(c.createdAt)}</Pill>
         </Chips>
       </div>

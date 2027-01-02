@@ -41,15 +41,15 @@ and pages show a retry hint.
 
 ## Pages
 
-| Route               | View           | Keys                                                           |
-| ------------------- | -------------- | -------------------------------------------------------------- |
-| `/campaigns`        | Campaigns      | `enter` open · `n` new · `e` edit · `d` delete · `/` filter    |
-| `/campaigns/[id]`   | Campaign       | `enter` open post · `a` add post · `e` edit · `d` delete       |
-| `/posts`            | Posts          | `a` add · `p` platform · `s` status · `c` campaign · `x` clear |
-| `/posts/[id]`       | Post           | `o` open · `y` copy URL · `c` campaign · `d` delete            |
-| `/settings`         | Settings       | `↑↓` move · `enter` change                                     |
-| `/settings/palette` | Palette editor | `enter` edit · `r` reset · `R` reset all · `x` export          |
-| `/help`             | Keybindings    |                                                                |
+| Route               | View           | Keys                                                                        |
+| ------------------- | -------------- | --------------------------------------------------------------------------- |
+| `/campaigns`        | Campaigns      | `enter` open · `n` new · `e` edit · `t` analytics · `d` delete · `/` filter |
+| `/campaigns/[id]`   | Campaign       | `enter` open post · `a` add post · `e` edit · `t` analytics · `d` delete    |
+| `/posts`            | Posts          | `a` add · `p` platform · `s` status · `c` campaign · `x` clear              |
+| `/posts/[id]`       | Post           | `o` open · `y` copy URL · `c` campaign · `d` delete                         |
+| `/settings`         | Settings       | `↑↓` move · `enter` change                                                  |
+| `/settings/palette` | Palette editor | `enter` edit · `r` reset · `R` reset all · `x` export                       |
+| `/help`             | Keybindings    |                                                                             |
 
 Global keys: `ctrl+p` (or `ctrl+k`) command palette, `1` `2` `3` Campaigns,
 Posts, Settings, `ctrl+r` reload from the API, `esc` back, `?` keybindings.

@@ -94,6 +94,19 @@ export function useActions() {
       }
     },
 
+    async toggleAnalytics(id: string) {
+      const campaign = await loadCampaign(id);
+      if (!campaign) return;
+      const enabled = !campaign.analyticsEnabled;
+      try {
+        await updateCampaign.mutateAsync({ id, data: { analytics_enabled: enabled } });
+      } catch (error) {
+        return apiError(error);
+      }
+      notify(`Analytics ${enabled ? "resumed" : "paused"} for ${campaign.name}`);
+      refresh();
+    },
+
     async deleteCampaign(id: string, { leave = false } = {}) {
       const campaign = await loadCampaign(id);
       if (!campaign) return;

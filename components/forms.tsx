@@ -5,7 +5,7 @@
  * returned string is a server error shown inline, so the input is kept.
  */
 import { useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
-import { Keycap, Pill, PlatformPill } from "@/components/chips";
+import { AnalyticsPill, Keycap, Pill, PlatformPill } from "@/components/chips";
 import { DialogHeader, Modal } from "@/components/select-dialog";
 import { detectPlatform, type Campaign } from "@/lib/models";
 
@@ -82,6 +82,7 @@ function useSubmit<T>(submit: Submit<T>, done: (value: T | null) => void) {
 export interface CampaignInput {
   name: string;
   description: string | null;
+  analytics_enabled: boolean;
 }
 
 export function CampaignForm({
@@ -95,11 +96,12 @@ export function CampaignForm({
 }) {
   const [name, setName] = useState(campaign?.name ?? "");
   const [description, setDescription] = useState(campaign?.description ?? "");
+  const [analytics, setAnalytics] = useState(campaign?.analyticsEnabled ?? true);
   const { error, setError, busy, run } = useSubmit(submit, onDone);
 
   const onSubmit = () => {
     if (!name.trim()) return setError("Name is required.");
-    run({ name: name.trim(), description: description.trim() || null });
+    run({ name: name.trim(), description: description.trim() || null, analytics_enabled: analytics });
   };
 
   return (
@@ -131,6 +133,20 @@ export function CampaignForm({
         value={description}
         onChange={(e) => setDescription(e.target.value)}
       />
+      <label className="field-label" htmlFor="campaign-analytics">
+        Analytics polling
+      </label>
+      <button
+        id="campaign-analytics"
+        type="button"
+        role="switch"
+        aria-checked={analytics}
+        className="field field-toggle"
+        onClick={() => setAnalytics((v) => !v)}
+      >
+        <AnalyticsPill enabled={analytics} />
+        <span className="muted">{analytics ? "snapshots are collected" : "no new snapshots"} · space to toggle</span>
+      </button>
     </Form>
   );
 }

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Chips, Count, Pill } from "@/components/chips";
+import { AnalyticsPill, Chips, Count, Pill } from "@/components/chips";
 import { useActions } from "@/components/actions";
 import { useView } from "@/components/shell";
 import { Empty, LoadState, SectionTitle, Table, type Column } from "@/components/ui";
@@ -59,6 +59,13 @@ export default function CampaignsPage() {
             key: "e",
           },
           {
+            id: "campaign.analytics",
+            title: `${selected!.campaign.analyticsEnabled ? "Pause" : "Resume"} analytics polling`,
+            category: "Campaign",
+            run: () => actions.toggleAnalytics(id),
+            key: "t",
+          },
+          {
             id: "campaign.delete",
             title: "Delete campaign",
             category: "Campaign",
@@ -82,6 +89,7 @@ export default function CampaignsPage() {
       ["enter", "open"],
       ["n", "new"],
       ["e", "edit"],
+      ["t", "analytics"],
       ["d", "delete"],
       ["/", "filter"],
     ],
@@ -89,6 +97,7 @@ export default function CampaignsPage() {
     keys: {
       n: actions.newCampaign,
       e: () => id && actions.editCampaign(id),
+      t: () => id && actions.toggleAnalytics(id),
       d: () => id && actions.deleteCampaign(id),
       "/": () => search.current?.focus(),
       enter: () => selected && open(selected),
@@ -127,6 +136,7 @@ export default function CampaignsPage() {
         );
       },
     },
+    { header: "Analytics", render: (r) => <AnalyticsPill enabled={r.campaign.analyticsEnabled} /> },
     { header: "Views", numeric: true, render: (r) => compact(r.posts.reduce((n, p) => n + (p.latest?.views ?? 0), 0)) },
     {
       header: "24h views",

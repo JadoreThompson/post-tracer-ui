@@ -311,6 +311,13 @@ html[data-caps="round"] .pill {
 .field[aria-invalid="true"] {
   background: color-mix(in srgb, var(--pt-error) 20%, var(--pt-surface));
 }
+.field-toggle {
+  display: flex;
+  align-items: center;
+  gap: 1ch;
+  text-align: left;
+  cursor: pointer;
+}
 select.field {
   appearance: none;
   cursor: pointer;
