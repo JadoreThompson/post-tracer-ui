@@ -5,6 +5,87 @@
         "version": "0.1.0"
     },
     "paths": {
+        "/api/v1/admin/poller/interval": {
+            "get": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Get Poller Interval",
+                "operationId": "get_poller_interval_api_v1_admin_poller_interval_get",
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PollerIntervalResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Update Poller Interval",
+                "operationId": "update_poller_interval_api_v1_admin_poller_interval_put",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PollerIntervalUpdate"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PollerIntervalResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/admin/poller/next-run": {
+            "get": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Get Poller Next Run",
+                "operationId": "get_poller_next_run_api_v1_admin_poller_next_run_get",
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PollerNextRunResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/campaigns/": {
             "post": {
                 "tags": [
@@ -983,6 +1064,101 @@
                     "threads"
                 ],
                 "title": "Platform"
+            },
+            "PollerIntervalResponse": {
+                "properties": {
+                    "collecting": {
+                        "type": "boolean",
+                        "title": "Collecting"
+                    },
+                    "next_run_at": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "date-time"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Next Run At"
+                    },
+                    "seconds_until_next_run": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Seconds Until Next Run"
+                    },
+                    "interval_seconds": {
+                        "type": "number",
+                        "title": "Interval Seconds"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "collecting",
+                    "next_run_at",
+                    "seconds_until_next_run",
+                    "interval_seconds"
+                ],
+                "title": "PollerIntervalResponse"
+            },
+            "PollerIntervalUpdate": {
+                "properties": {
+                    "interval_seconds": {
+                        "type": "number",
+                        "exclusiveMinimum": 0.0,
+                        "title": "Interval Seconds"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "interval_seconds"
+                ],
+                "title": "PollerIntervalUpdate"
+            },
+            "PollerNextRunResponse": {
+                "properties": {
+                    "collecting": {
+                        "type": "boolean",
+                        "title": "Collecting"
+                    },
+                    "next_run_at": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "date-time"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Next Run At"
+                    },
+                    "seconds_until_next_run": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Seconds Until Next Run"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "collecting",
+                    "next_run_at",
+                    "seconds_until_next_run"
+                ],
+                "title": "PollerNextRunResponse"
             },
             "PostAnalyticsResponse": {
                 "properties": {
